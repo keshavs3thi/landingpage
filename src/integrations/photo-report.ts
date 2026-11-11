@@ -1,9 +1,9 @@
 // After every build: print the total size of built images, warn as it nears the GitHub Pages limit,
 // and fail if any published image still carries EXIF (GPS especially) or if a source photo was
-// copied into the site unresized.
+// copied into the site unresized. Unused originals (hidden photos) are removed first.
 
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, readFileSync, statSync, unlinkSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AstroIntegration } from 'astro';
 import exifr from 'exifr';
@@ -50,6 +50,30 @@ export default function photoReport(): AstroIntegration {
     hooks: {
       'astro:build:done': async ({ dir, logger }) => {
         const out = fileURLToPath(dir);
+        const sourceSizes = new Set(
+          walk(join(process.cwd(), 'photos'))
+            .filter((p) => /\.jpe?g$/i.test(p))
+            .map((p) => statSync(p).size),
+        );
+
+        // Every source photo is imported, and Astro copies an imported image that no page uses
+        // into the build as the untouched original (EXIF and all): that's what happens to photos
+        // hidden in layout.yml. Nothing links to those copies, so remove them. An original a page
+        // does link to is a real problem and still fails below.
+        const files = walk(out);
+        const text = files
+          .filter((p) => /\.(html|css|js|mjs|xml|json|txt|webmanifest)$/i.test(p))
+          .map((p) => readFileSync(p, 'utf8'))
+          .join('\n');
+        let pruned = 0;
+        for (const p of files) {
+          if (!IMAGE.test(p) || !p.includes('_astro') || !sourceSizes.has(statSync(p).size)) continue;
+          if (text.includes(basename(p))) continue;
+          unlinkSync(p);
+          pruned++;
+        }
+        if (pruned) logger.info(`removed ${pruned} unused original(s) (hidden photos) from the build`);
+
         const images = walk(out).filter((p) => IMAGE.test(p) && p.includes('_astro'));
         const total = images.reduce((s, p) => s + statSync(p).size, 0);
         const mb = (total / 1048576).toFixed(1);
@@ -62,11 +86,6 @@ export default function photoReport(): AstroIntegration {
           if (found) problems.push(`${p.slice(out.length)}: ${found}`);
         }
 
-        const sourceSizes = new Set(
-          walk(join(process.cwd(), 'photos'))
-            .filter((p) => /\.jpe?g$/i.test(p))
-            .map((p) => statSync(p).size),
-        );
         for (const p of images)
           if (sourceSizes.has(statSync(p).size)) problems.push(`${p.slice(out.length)}: looks like an unresized source photo`);
 
