@@ -37,6 +37,18 @@ function init(dialog: HTMLDialogElement, list: ViewerEntry[]) {
   let ignorePop = false;
   let busy = false; // an open/close/navigate animation is running
 
+  // Prev/next follow the order the grids show: a grid at two columns reads in its mobile order
+  // (data-im), wider grids in the DOM order (data-i). Sections stay in page order either way.
+  function sequence(): number[] {
+    if (tiles.length !== n) return list.map((_, i) => i);
+    const twoCol = (a: HTMLElement) =>
+      getComputedStyle(a.closest('[data-grid]')!).getPropertyValue('--n').trim() === '2';
+    return tiles
+      .map((t, i) => ({ i, key: Number(twoCol(t) ? t.dataset.im : t.dataset.i) }))
+      .sort((a, b) => a.key - b.key)
+      .map((x) => x.i);
+  }
+
   // ---- rendering ----------------------------------------------------------------------------
 
   function show(i: number) {
@@ -64,13 +76,15 @@ function init(dialog: HTMLDialogElement, list: ViewerEntry[]) {
       }
       frame.append(pic);
     }
+    const seq = sequence();
+    const pos = seq.indexOf(i);
     info.innerHTML = infoHtml(e);
-    label.textContent = `${e.heading}, photo ${i + 1} of ${n}`;
-    count.textContent = `${i + 1} / ${n}`;
+    label.textContent = `${e.heading}, photo ${pos + 1} of ${n}`;
+    count.textContent = `${pos + 1} / ${n}`;
     copied.textContent = '';
     document.title = e.pageTitle;
-    preload(i + 1);
-    preload(i - 1);
+    preload(seq[(pos + 1) % n]);
+    preload(seq[(pos - 1 + n) % n]);
   }
 
   const preloaded = new Map<number, HTMLElement>();
@@ -165,7 +179,8 @@ function init(dialog: HTMLDialogElement, list: ViewerEntry[]) {
 
   async function go(delta: number) {
     if (n < 2 || index < 0 || busy) return;
-    const i = (index + delta + n) % n; // wraps around
+    const seq = sequence();
+    const i = seq[(seq.indexOf(index) + delta + n) % n]; // wraps around
     history.replaceState({ viewer: i }, '', list[i].url);
     if (reduce.matches) return show(i);
     busy = true;

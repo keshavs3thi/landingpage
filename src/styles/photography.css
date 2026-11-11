@@ -116,8 +116,10 @@ body.ph {
   color: var(--text-muted);
 }
 
-/* Masonry. Column counts follow the grid's own width (container queries), not the viewport.
-   Per-tile --c/--s/--k/--m and per-grid --h/--g come from masonry.ts. Horizontals span two columns. */
+/* Masonry, placed by hand in photos/layout.yml (npm run arrange). Column counts follow the grid's own
+   width (container queries), not the viewport: two on phones, three above. Per-tile --c/--s (column,
+   span), --k/--m (top) and --hk/--hm (height), and per-grid --h/--g, come from arrange.ts. A tile is
+   a little shorter than its photo only where columns were levelled under a wide photo (max 10%). */
 /* Right-aligned: on screens wider than the cap, the spare space sits between sidebar and grid. */
 .grid-wrap {
   container-type: inline-size;
@@ -125,7 +127,6 @@ body.ph {
   margin-left: auto;
 }
 
-/* Two columns on phones, three on mid-width grids, four on desktop. */
 .grid {
   --n: 2;
   --cw: calc((100cqi - (var(--n) - 1) * var(--gap)) / var(--n));
@@ -143,11 +144,13 @@ body.ph {
   --s: var(--s2);
   --k: var(--k2);
   --m: var(--m2);
+  --hk: var(--hk2);
+  --hm: var(--hm2);
   position: absolute;
   left: calc(var(--c) * (var(--cw) + var(--gap)));
   top: calc(var(--k) * var(--cw) + var(--m) * var(--gap));
   width: calc(var(--s) * var(--cw) + (var(--s) - 1) * var(--gap));
-  aspect-ratio: var(--ar);
+  height: calc(var(--hk) * var(--cw) + var(--hm) * var(--gap));
   background: var(--ph);
 }
 
@@ -162,20 +165,8 @@ body.ph {
     --s: var(--s3);
     --k: var(--k3);
     --m: var(--m3);
-  }
-}
-
-@container (min-width: 880px) {
-  .grid {
-    --n: 4;
-    --H: var(--h4);
-    --G: var(--g4);
-  }
-  .tile {
-    --c: var(--c4);
-    --s: var(--s4);
-    --k: var(--k4);
-    --m: var(--m4);
+    --hk: var(--hk3);
+    --hm: var(--hm3);
   }
 }
 
@@ -200,6 +191,7 @@ body.ph {
 }
 
 .tile img {
+  object-fit: cover;
   transition: filter var(--t-fast) ease-out;
 }
 

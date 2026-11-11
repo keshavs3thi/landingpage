@@ -1,0 +1,233 @@
+# Where every photo sits in each photography grid, for phones (mobile: 2 columns) and everything
+# wider (desktop: 3 columns). Written by the arranger (npm run arrange); safe to edit by hand.
+# Photos stack in list order: each goes at the bottom of column `col` (1 = left) and spans `span`
+# columns (1 = S, 2 = M, 3 = L). A photo spanning uneven columns trims the photos above it by up to
+# 10% to level them; more than that is an error, and the build leaves a gap rather than guess.
+# `hidden` lists photos kept in the folder but left off the site (no page, not in Featured).
+# Photos missing from a list are added at the end of it; a grid missing entirely is laid out
+# automatically. Grids: featured (paths under photos/), <category>, <category>/<project folder>.
+
+featured:
+  desktop:
+    - { photo: people/Anele/anele-01.JPG, col: 1, span: 2 }
+    - { photo: people/Anele/anele-04.JPG, col: 3 }
+    - { photo: people/01-photoception_2023_hp5.JPG, col: 1, span: 2 }
+    - { photo: people/06.JPG, col: 1, span: 2 }
+    - { photo: places/2.JPG, col: 1, span: 2 }
+    - { photo: places/10.JPG, col: 3 }
+    - { photo: places/13.JPG, col: 3 }
+  mobile:
+    - { photo: people/Anele/anele-01.JPG, col: 1, span: 2 }
+    - { photo: people/Anele/anele-04.JPG, col: 1 }
+    - { photo: people/01-photoception_2023_hp5.JPG, col: 2 }
+    - { photo: people/06.JPG, col: 2 }
+    - { photo: places/2.JPG, col: 1, span: 2 }
+    - { photo: places/10.JPG, col: 1 }
+    - { photo: places/13.JPG, col: 2 }
+
+people:
+  desktop:
+    - { photo: 01-photoception_2023_hp5.JPG, col: 1, span: 2 }
+    - { photo: 02-untitled_2023_hp5.JPG, col: 1, span: 2 }
+    - { photo: 03-dekatemousa.JPG, col: 3 }
+    - { photo: 03-watershed_expired-gold-200_2023_olympus-mju-ii.JPG, col: 3 }
+    - { photo: 04-dekatemousa2.JPG, col: 1 }
+    - { photo: 04.JPG, col: 2 }
+    - { photo: 05.JPG, col: 3 }
+    - { photo: 06.JPG, col: 1, span: 2 }
+    - { photo: 07-zahra_2022_hp5.JPG, col: 3 }
+    - { photo: 08-sit-still_2023_hp5.JPG, col: 1, span: 2 }
+    - { photo: 09-jubi.JPG, col: 1, span: 2 }
+    - { photo: 10.JPG, col: 3 }
+    - { photo: 11.JPG, col: 3 }
+    - { photo: 12.JPG, col: 1, span: 2 }
+    - { photo: 13.JPG, col: 3 }
+    - { photo: 14.JPG, col: 1 }
+    - { photo: 15.JPG, col: 2 }
+    - { photo: 16.JPG, col: 3 }
+    - { photo: 17-jelly-400_2025.JPG, col: 2 }
+    - { photo: 18.JPG, col: 1 }
+    - { photo: 19.JPG, col: 1, span: 2 }
+    - { photo: 20-pallavi_2023_hp5.JPG, col: 3 }
+    - { photo: 21.JPG, col: 3 }
+    - { photo: 22.JPG, col: 1, span: 2 }
+    - { photo: 23.JPG, col: 3 }
+    - { photo: 24.JPG, col: 1 }
+    - { photo: 25.JPG, col: 2 }
+  mobile:
+    - { photo: 01-photoception_2023_hp5.JPG, col: 1, span: 2 }
+    - { photo: 02-untitled_2023_hp5.JPG, col: 1, span: 2 }
+    - { photo: 03-dekatemousa.JPG, col: 1 }
+    - { photo: 03-watershed_expired-gold-200_2023_olympus-mju-ii.JPG, col: 2 }
+    - { photo: 04-dekatemousa2.JPG, col: 1 }
+    - { photo: 04.JPG, col: 2 }
+    - { photo: 05.JPG, col: 1 }
+    - { photo: 06.JPG, col: 2 }
+    - { photo: 07-zahra_2022_hp5.JPG, col: 2 }
+    - { photo: 08-sit-still_2023_hp5.JPG, col: 1 }
+    - { photo: 09-jubi.JPG, col: 1, span: 2 }
+    - { photo: 10.JPG, col: 1 }
+    - { photo: 11.JPG, col: 2 }
+    - { photo: 12.JPG, col: 1, span: 2 }
+    - { photo: 13.JPG, col: 1 }
+    - { photo: 14.JPG, col: 2 }
+    - { photo: 15.JPG, col: 1 }
+    - { photo: 16.JPG, col: 2 }
+    - { photo: 17-jelly-400_2025.JPG, col: 1 }
+    - { photo: 18.JPG, col: 2 }
+    - { photo: 19.JPG, col: 1, span: 2 }
+    - { photo: 20-pallavi_2023_hp5.JPG, col: 1 }
+    - { photo: 21.JPG, col: 2 }
+    - { photo: 22.JPG, col: 1, span: 2 }
+    - { photo: 23.JPG, col: 1 }
+    - { photo: 24.JPG, col: 2 }
+    - { photo: 25.JPG, col: 1 }
+
+people/Anele:
+  desktop:
+    - { photo: anele-01.JPG, col: 1, span: 2 }
+    - { photo: anele-03.JPG, col: 1 }
+    - { photo: anele-04.JPG, col: 2 }
+  mobile:
+    - { photo: anele-01.JPG, col: 1, span: 2 }
+    - { photo: anele-03.JPG, col: 2 }
+    - { photo: anele-04.JPG, col: 1 }
+  hidden: [anele-02.JPG]
+
+people/Waffle:
+  desktop:
+    - { photo: KESH3620.JPG, col: 1, span: 2 }
+    - { photo: KESH9262.JPG, col: 2 }
+    - { photo: scan-1-2.JPG, col: 1 }
+  mobile:
+    - { photo: KESH3620.JPG, col: 1, span: 2 }
+    - { photo: KESH9262.JPG, col: 1 }
+    - { photo: scan-1-2.JPG, col: 2 }
+
+places:
+  desktop:
+    - { photo: 1.JPG, col: 1 }
+    - { photo: 2.JPG, col: 2, span: 2 }
+    - { photo: 3.JPG, col: 2 }
+    - { photo: 4.JPG, col: 3 }
+    - { photo: 5.JPG, col: 1 }
+    - { photo: 6.JPG, col: 1, span: 2 }
+    - { photo: 7.JPG, col: 3 }
+    - { photo: 8.JPG, col: 1, span: 2 }
+    - { photo: 9.JPG, col: 3 }
+    - { photo: 10.JPG, col: 3 }
+    - { photo: 11.JPG, col: 1 }
+    - { photo: 12.JPG, col: 2 }
+    - { photo: 13.JPG, col: 2 }
+    - { photo: 14.JPG, col: 3 }
+    - { photo: 15.JPG, col: 1 }
+    - { photo: 16.JPG, col: 2 }
+    - { photo: KESH0964.JPG, col: 3 }
+    - { photo: KESH6337.JPG, col: 1 }
+    - { photo: R1-09328-0000.JPG, col: 3 }
+    - { photo: R1-09328-0003.JPG, col: 2 }
+    - { photo: R1-09328-0032.JPG, col: 1 }
+    - { photo: scan-2-3.JPG, col: 3 }
+    - { photo: scan-14.JPG, col: 2 }
+    - { photo: scan-20-2.JPG, col: 3 }
+    - { photo: scan-34.JPG, col: 1 }
+  mobile:
+    - { photo: 1.JPG, col: 1 }
+    - { photo: 2.JPG, col: 2 }
+    - { photo: 3.JPG, col: 2 }
+    - { photo: 4.JPG, col: 1 }
+    - { photo: 5.JPG, col: 2 }
+    - { photo: 6.JPG, col: 1 }
+    - { photo: 7.JPG, col: 1 }
+    - { photo: 8.JPG, col: 2 }
+    - { photo: 9.JPG, col: 2 }
+    - { photo: 10.JPG, col: 1 }
+    - { photo: 12.JPG, col: 1 }
+    - { photo: 13.JPG, col: 1 }
+    - { photo: 11.JPG, col: 2 }
+    - { photo: 14.JPG, col: 2 }
+    - { photo: 15.JPG, col: 1 }
+    - { photo: 16.JPG, col: 2 }
+    - { photo: KESH0964.JPG, col: 1 }
+    - { photo: KESH6337.JPG, col: 2 }
+    - { photo: R1-09328-0000.JPG, col: 1 }
+    - { photo: R1-09328-0003.JPG, col: 1 }
+    - { photo: R1-09328-0032.JPG, col: 2 }
+    - { photo: scan-2-3.JPG, col: 1, span: 2 }
+    - { photo: scan-14.JPG, col: 1 }
+    - { photo: scan-20-2.JPG, col: 2 }
+    - { photo: scan-34.JPG, col: 2 }
+
+cars:
+  desktop:
+    - { photo: 01-flamethrower.JPG, col: 1 }
+    - { photo: 02-cozycorner.JPG, col: 2 }
+    - { photo: 03-technoviolet.JPG, col: 3 }
+    - { photo: 05-duality.JPG, col: 1, span: 2 }
+    - { photo: 06-zhp.JPG, col: 3 }
+    - { photo: 000094160002.JPG, col: 1 }
+    - { photo: F23KESH-106.JPG, col: 2 }
+    - { photo: KESH0303.JPG, col: 3 }
+    - { photo: KESH7665.JPG, col: 2 }
+    - { photo: KESH8553.JPG, col: 3 }
+    - { photo: KESH8637-HDR.JPG, col: 1 }
+    - { photo: KESH9296.JPG, col: 2 }
+    - { photo: KESH9334.JPG, col: 2 }
+    - { photo: KESH9428.JPG, col: 1 }
+    - { photo: KESH9436.JPG, col: 2 }
+    - { photo: KESH9330.JPG, col: 3 }
+    - { photo: KESH9449.JPG, col: 3 }
+    - { photo: zabrio.JPG, col: 2, span: 2 }
+    - { photo: scan-7-2.JPG, col: 1 }
+  mobile:
+    - { photo: 01-flamethrower.JPG, col: 1 }
+    - { photo: 02-cozycorner.JPG, col: 2 }
+    - { photo: 03-technoviolet.JPG, col: 1 }
+    - { photo: 06-zhp.JPG, col: 2 }
+    - { photo: 05-duality.JPG, col: 1, span: 2 }
+    - { photo: 000094160002.JPG, col: 1 }
+    - { photo: F23KESH-106.JPG, col: 2 }
+    - { photo: KESH0303.JPG, col: 1 }
+    - { photo: KESH7665.JPG, col: 1 }
+    - { photo: KESH8553.JPG, col: 2 }
+    - { photo: KESH8637-HDR.JPG, col: 2 }
+    - { photo: KESH9296.JPG, col: 2 }
+    - { photo: KESH9330.JPG, col: 2 }
+    - { photo: KESH9428.JPG, col: 1 }
+    - { photo: KESH9436.JPG, col: 2 }
+    - { photo: KESH9449.JPG, col: 1 }
+    - { photo: KESH9334.JPG, col: 2 }
+    - { photo: scan-7-2.JPG, col: 2 }
+    - { photo: zabrio.JPG, col: 1 }
+
+cars/720s:
+  desktop:
+    - { photo: 720s-01.JPG, col: 1, span: 2 }
+    - { photo: 720s-03.JPG, col: 3 }
+    - { photo: 720s-02.JPG, col: 3 }
+  mobile:
+    - { photo: 720s-01.JPG, col: 1, span: 2 }
+    - { photo: 720s-02.JPG, col: 1, span: 2 }
+    - { photo: 720s-03.JPG, col: 1, span: 2 }
+
+cars/e46:
+  desktop:
+    - { photo: e46-01.JPG, col: 1 }
+    - { photo: e46-02.JPG, col: 2 }
+    - { photo: e46-03.JPG, col: 3 }
+  mobile:
+    - { photo: e46-01.JPG, col: 1, span: 2 }
+    - { photo: e46-02.JPG, col: 1, span: 2 }
+    - { photo: e46-03.JPG, col: 1, span: 2 }
+
+cars/g82:
+  desktop:
+    - { photo: g82-01.JPG, col: 1, span: 2 }
+    - { photo: g82-03.JPG, col: 1 }
+    - { photo: g82-02.JPG, col: 2 }
+    - { photo: KESH9316.JPG, col: 3 }
+  mobile:
+    - { photo: g82-01.JPG, col: 1, span: 2 }
+    - { photo: g82-02.JPG, col: 1 }
+    - { photo: g82-03.JPG, col: 2 }
+    - { photo: KESH9316.JPG, col: 2 }

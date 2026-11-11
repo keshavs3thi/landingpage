@@ -1,16 +1,16 @@
 ---
-// Featured: the curated set from photos/selected.yml, in that order.
+// Featured: the featured grid in photos/layout.yml (or selected.yml until that exists).
 import Gallery from '../../components/photo/Gallery.astro';
 import { loadPhotos } from '../../lib/photos/load';
 import { withBase } from '../../lib/url';
 import { SITE } from '../../data/site';
 
-const { categories, selected } = await loadPhotos();
+const { categories, selected, selectedLayout } = await loadPhotos();
 ---
 
 <Gallery
   categories={categories}
-  sections={[{ photos: selected }]}
+  sections={[{ photos: selected, layout: selectedLayout }]}
   active={{ kind: 'selected' }}
   heading="Featured photographs"
   title={`Photography — ${SITE.name}`}

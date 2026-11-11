@@ -2,8 +2,9 @@
 // the viewer script renders the same markup on the client, so there is one source of truth.
 
 // `sizes` for the grid and viewer; the viewer script needs them too, so they live here.
-export const GRID_SIZES = '(max-width: 760px) calc(50vw - 20px), (max-width: 1640px) 25vw, 300px';
-export const GRID_SIZES_WIDE = '(max-width: 760px) calc(100vw - 32px), (max-width: 1640px) 50vw, 600px'; // two-column photos
+// A grid photo spans s2 of 2 columns on phones and s3 of 3 above; the desktop grid is capped at 1180px.
+export const gridSizes = (s2: number, s3: number) =>
+  `(max-width: 760px) ${s2 === 2 ? 'calc(100vw - 32px)' : 'calc(50vw - 20px)'}, min(${s3 * 27}vw, ${Math.round((1180 * s3) / 3)}px)`;
 export const VIEWER_SIZES = '(max-width: 760px) 100vw, calc(100vw - 380px)';
 
 export interface ImageSetLike {

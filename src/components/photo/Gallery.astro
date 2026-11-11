@@ -8,10 +8,11 @@ import MobileBar from './MobileBar.astro';
 import Grid from './Grid.astro';
 import Viewer from './Viewer.astro';
 import { toEntry } from '../../lib/photos/entries';
-import type { Category, Photo, Project } from '../../lib/photos/types';
+import type { Category, GridLayout, Photo, Project } from '../../lib/photos/types';
 
 export interface Section {
   photos: Photo[];
+  layout: GridLayout;
   project?: Project;
 }
 
@@ -61,10 +62,10 @@ const entries = await Promise.all(photos.map(toEntry));
                 </h2>
                 {s.project.description && <p class="proj-desc">{s.project.description}</p>}
               </div>
-              <Grid photos={s.photos} offset={offsets[i]} eager={i === 0} />
+              <Grid photos={s.photos} layout={s.layout} offset={offsets[i]} eager={i === 0} />
             </section>
           ) : (
-            <Grid photos={s.photos} offset={offsets[i]} eager={i === 0} />
+            <Grid photos={s.photos} layout={s.layout} offset={offsets[i]} eager={i === 0} />
           ),
         )
       }

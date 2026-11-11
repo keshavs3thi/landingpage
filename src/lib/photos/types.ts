@@ -1,4 +1,5 @@
 import type { ImageMetadata } from 'astro';
+import type { Cols, Tile } from './arrange';
 
 // Merged, display-ready metadata for one photo. Only fields that exist are set.
 export interface PhotoInfo {
@@ -42,19 +43,31 @@ export interface Project {
   title: string;
   description?: string;
   url: string; // anchor on the category page
-  photos: Photo[];
+  photos: Photo[]; // in layout order
+  layout: GridLayout;
+}
+
+// Where each photo of a grid sits, per column count (from photos/layout.yml via arrange.ts).
+// Arrays are aligned with the grid's photos, which are in desktop reading order.
+export interface GridLayout {
+  key: string; // the grid's key in layout.yml: "featured", "people", "people/anele"
+  tiles: Record<Cols, Tile[]>;
+  height: Record<Cols, { k: number; m: number }>;
+  mobileRank: number[]; // each photo's position in the mobile reading order
 }
 
 export interface Category {
   slug: string; // "people"
   title: string; // "People"
   url: string;
-  loose: Photo[]; // photos placed straight in the category folder, in file order
+  loose: Photo[]; // photos placed straight in the category folder, in layout order
+  looseLayout: GridLayout;
   projects: Project[]; // only projects with photos
   photos: Photo[]; // the page's display order: loose photos, then projects in order
 }
 
 export interface PhotoData {
   categories: Category[]; // always all three, in CATEGORIES order (some may be empty)
-  selected: Photo[];
+  selected: Photo[]; // Featured
+  selectedLayout: GridLayout;
 }

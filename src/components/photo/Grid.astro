@@ -1,36 +1,45 @@
 ---
-// Masonry grid. Positions come from masonry.ts (build time); each tile is a link to the photo's
-// shareable URL, which the viewer intercepts when JS is available.
+// Masonry grid, placed exactly as photos/layout.yml says (load.ts + arrange.ts, at build time).
+// Each tile is a link to the photo's shareable URL, which the viewer intercepts when JS is
+// available. DOM order is the desktop reading order (data-i); data-im is the mobile one.
 import { withBase } from '../../lib/url';
-import { masonry } from '../../lib/photos/masonry';
-import { GRID_SIZES, GRID_SIZES_WIDE, gridSet } from '../../lib/photos/images';
+import { COLUMN_COUNTS } from '../../lib/photos/arrange';
+import { gridSizes, gridSet } from '../../lib/photos/images';
 import { pictureHtml } from '../../lib/photos/render';
-import type { Photo } from '../../lib/photos/types';
+import type { GridLayout, Photo } from '../../lib/photos/types';
 
 interface Props {
   photos: Photo[];
+  layout: GridLayout;
   offset?: number; // index of this grid's first photo in the page's viewer list
   eager?: boolean; // first grid on the page: load its top row eagerly
 }
 
-const { photos, offset = 0, eager = true } = Astro.props;
-const layout = masonry(photos);
+const { photos, layout, offset = 0, eager = true } = Astro.props;
 const sets = await Promise.all(photos.map(gridSet));
+
+const gridStyle = COLUMN_COUNTS.map((n) => `--h${n}:${layout.height[n].k};--g${n}:${layout.height[n].m}`).join(';');
+const tileStyle = (i: number) =>
+  COLUMN_COUNTS.map((n) => {
+    const t = layout.tiles[n][i];
+    return `--c${n}:${t.x};--s${n}:${t.s};--k${n}:${t.k};--m${n}:${t.m};--hk${n}:${t.hk};--hm${n}:${t.hm}`;
+  }).join(';');
+const topRow = (i: number) => COLUMN_COUNTS.some((n) => layout.tiles[n][i].k === 0 && layout.tiles[n][i].m === 0);
 ---
 
 <div class="grid-wrap">
-  <ul class="grid" style={layout.grid} data-grid>
+  <ul class="grid" style={gridStyle} data-grid>
     {
       photos.map((p, i) => (
-        <li class="tile" style={`${layout.tiles[i]};--ar:${p.width}/${p.height};--ph:${p.color}`}>
-          <a href={withBase(p.url)} data-i={offset + i}>
+        <li class="tile" style={`${tileStyle(i)};--ph:${p.color}`}>
+          <a href={withBase(p.url)} data-i={offset + i} data-im={offset + layout.mobileRank[i]}>
             <Fragment
               set:html={pictureHtml(sets[i], {
-                sizes: layout.wide[i] ? GRID_SIZES_WIDE : GRID_SIZES,
+                sizes: gridSizes(layout.tiles[2][i].s, layout.tiles[3][i].s),
                 alt: p.alt,
                 w: p.width,
                 h: p.height,
-                loading: eager && layout.firstRow[i] ? 'eager' : 'lazy',
+                loading: eager && topRow(i) ? 'eager' : 'lazy',
                 priority: eager && i === 0,
               })}
             />

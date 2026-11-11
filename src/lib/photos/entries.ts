@@ -3,7 +3,7 @@ import { SITE } from '../../data/site';
 import { withBase } from '../url';
 import { viewerSet } from './images';
 import type { ViewerEntry } from './render';
-import type { Category, Photo, PhotoInfo, Project } from './types';
+import type { Category, GridLayout, Photo, PhotoInfo, Project } from './types';
 
 const LABELS: [keyof PhotoInfo, string][] = [
   ['location', 'Location'],
@@ -29,9 +29,9 @@ export const pageDescription = (p: Photo) =>
 export const categoryTitle = (c: Category) => `${c.title} — Photography — ${SITE.name}`;
 
 // A category page's sections, in the same order as category.photos: loose photos, then projects.
-export const sectionsOf = (c: Category): { photos: Photo[]; project?: Project }[] => [
-  { photos: c.loose },
-  ...c.projects.map((p) => ({ photos: p.photos, project: p })),
+export const sectionsOf = (c: Category): { photos: Photo[]; layout: GridLayout; project?: Project }[] => [
+  { photos: c.loose, layout: c.looseLayout },
+  ...c.projects.map((p) => ({ photos: p.photos, layout: p.layout, project: p })),
 ];
 
 export async function toEntry(p: Photo): Promise<ViewerEntry> {

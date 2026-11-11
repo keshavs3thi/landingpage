@@ -40,11 +40,12 @@ Active state: full-brightness text versus muted text for inactive items. No acce
 
 ## 5. Grid (masonry)
 
-- **Masonry that preserves every photo's true aspect ratio. Never crop.**
+- **Masonry that preserves every photo's true aspect ratio.** The one exception: where columns are levelled under a photo spanning them, the photo directly above may be trimmed by **at most 10%** of its height (centred crop). The viewer never crops.
 - Because dimensions are known at build time, reserve exact space for every image so nothing shifts as images load.
-- Keep reading order roughly left-to-right across columns so the curated order still reads sensibly (do not use plain CSS `columns`, which orders top-to-bottom per column). Assign photos to the currently shortest column, computed from known aspect ratios, at each breakpoint.
+- **Placement is set by hand** in `photos/layout.yml` with the arranger (`npm run arrange`, a dev-only page at `/__arrange`, never built). Each grid (Featured, each category's loose photos, each project) has its own **mobile (2 columns)** and **desktop (3 columns)** layout: a list in stacking order of photo, column and span (S/M/L = 1/2/3 columns). The arranger only accepts gap-free layouts; the build follows the file exactly (`src/lib/photos/arrange.ts`, shared by both) and never reorders. A grid not in the file yet gets an automatic gap-free layout in filename order; photos missing from a list are appended one column wide in the shortest column.
+- **Hiding:** a grid's `hidden:` list keeps photos in the folder but off the site (no page, not in Featured). **Subcategories** (projects) can be created, renamed/described, deleted, and photos moved between them in the arranger; these rename files only within their category folder (URLs don't change), and deleting a subcategory moves its photos back into the category. Photos are never deleted.
 - Gap about 12-16px on desktop, 8-10px on mobile.
-- Columns: **4 on desktop** (grid at least about 880px wide), 3 on mid-width grids (from about 560px, including narrower project sections), 2 on phones. **Horizontals (aspect 1.2:1 or wider) span two columns** so they aren't dwarfed by verticals; verticals and squares take one. Each photo goes where it sits highest with the least empty space below it, and may swap with one of the next two to close a gap, so small uneven gaps can still appear occasionally.
+- Columns follow the grid's own width: **3** from about 560px (including narrower project sections), **2** below. Prev/next in the viewer follows the reading order of whichever layout is showing.
 - Cap the content width so a small set doesn't look stretched.
 - **Hover:** subtle and fast (about 120ms), for example a slight brightness lift on the hovered photo or a 1px outline. No scale, no zoom, no overlays, no captions on hover. Cursor: pointer.
 
@@ -86,7 +87,8 @@ All content is folders and files in the repo. No database, no CMS (a git-based C
 
 ```
 photos/
-  selected.yml
+  layout.yml                           # order, column and size of every photo (npm run arrange)
+  selected.yml                         # Featured, only until layout.yml has a featured grid
   people/                              # people, places, cars: the only folders read
     category.yml                       # optional defaults/overrides for the loose photos
     01-redlight.jpg                    # loose photo
@@ -107,7 +109,7 @@ photos/
 | `03-walk-in-the-park.jpg` | "Walk in the Park", digital (camera, lens, exposure, date from EXIF) |
 | `KESH1234.jpg` | untitled (camera default name), digital |
 
-- `NN-` (optional) sets the order and is not part of the title or URL.
+- `NN-` (optional) only sets the default order for photos not arranged yet in `layout.yml`; it is not part of the title or URL. Reordering never needs a rename (renaming changes the URL).
 - The title is the words between, dashes as spaces, in Title Case.
 - After `__`: a 4-digit number is the year; the first other part is the **film stock**, which makes the photo **film**; the next is the film camera. Order of parts doesn't matter except film before camera.
 - **Film photos ignore EXIF entirely** (it's the scanner's): camera, lens, exposure and date come only from the filename or yml. A film photo without a year gets a build warning. Digital photos show the EXIF date.
@@ -131,7 +133,7 @@ photos:                   # optional per-photo overrides, keyed by filename; the
     alt: Short description for screen readers
 ```
 
-`photos/selected.yml` is the curated set, **in display order**:
+`photos/selected.yml` was the curated Featured set. It is read only until `layout.yml` has a `featured` grid; from then on, Featured is whatever that grid holds (add/remove in the arranger):
 
 ```yaml
 - people/wedding-for-x/01-first-look__portra-400__2025.jpg
@@ -195,9 +197,9 @@ Build with generated **placeholder photos** before real ones exist: a script tha
 
 ## 15. Acceptance checklist
 
-- [ ] `/photography/` shows the curated Featured set in the order of `selected.yml`.
+- [ ] `/photography/` shows the Featured grid exactly as arranged in `layout.yml`.
 - [ ] The sidebar contains only Back, Featured, and years/projects, generated from folders.
-- [ ] Masonry preserves aspect ratios, causes no layout shift, and looks balanced with exactly 4 photos.
+- [ ] Masonry follows `layout.yml` exactly, has no gaps, crops nothing beyond the 10% levelling trim, and causes no layout shift.
 - [ ] Clicking a photo expands it in place with the info panel beside it (stacked on mobile).
 - [ ] Arrow keys, on-screen arrows, and swipe all navigate; `Esc`, close, and backdrop click all close.
 - [ ] Every photo has a working shareable URL; Back closes the viewer; a direct visit opens it.
