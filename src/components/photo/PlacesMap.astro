@@ -1,0 +1,105 @@
+---
+// The Places map view: a dot-matrix world (brighter dots in countries visited) with soft heat spots
+// where photos were taken. Built entirely at build time (src/lib/photos/map.ts). Hotspots are HTML
+// buttons laid over the SVG so they're focusable and labelled; each opens a strip of thumbnails that
+// link to the photos' shareable URLs, which photo-map.ts hands to the viewer when JS is available.
+import { withBase } from '../../lib/url';
+import { thumb } from '../../lib/photos/images';
+import type { PlacesMap } from '../../lib/photos/map';
+import type { Photo } from '../../lib/photos/types';
+
+interface Props {
+  map: PlacesMap;
+  photos: Photo[]; // the page's photos in viewer order; hotspot indexes point into this
+}
+
+const { map, photos } = Astro.props;
+const { width: W, height: H, hotspots } = map;
+const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const thumbs = await Promise.all(
+  hotspots.map((h) => Promise.all(h.indexes.map((i) => thumb(photos[i]).then((t) => ({ i, p: photos[i], t }))))),
+);
+const summary = hotspots.length
+  ? `Photographs from ${plural(map.places, 'place')} in ${plural(map.countries, 'country', 'countries')}.`
+  : 'Locations coming soon.';
+---
+
+<div class="ph-map" data-places-map>
+  <p class="visually-hidden">{summary}</p>
+  <div class="map-stage" style={`--ar:${W}/${H}`}>
+    <svg class="map-svg" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id="map-heat">
+          <stop offset="0" stop-color="currentColor" stop-opacity="0.55"></stop>
+          <stop offset="0.35" stop-color="currentColor" stop-opacity="0.22"></stop>
+          <stop offset="1" stop-color="currentColor" stop-opacity="0"></stop>
+        </radialGradient>
+      </defs>
+      {map.land && <path class="map-land" d={map.land} />}
+      {map.visited && <path class="map-visited" d={map.visited} />}
+      <g class="map-heat">
+        {
+          hotspots.map((h, k) => (
+            <circle
+              class="heat"
+              data-heat={h.id}
+              cx={h.x}
+              cy={h.y}
+              r={h.r}
+              fill="url(#map-heat)"
+              style={`animation-delay:${(-k * 1.37).toFixed(2)}s`}
+            />
+          ))
+        }
+      </g>
+      <g class="map-cores">{hotspots.map((h) => <circle class="core" cx={h.x} cy={h.y} r="2.2" />)}</g>
+    </svg>
+
+    {
+      hotspots.map((h) => (
+        <button
+          type="button"
+          class="spot"
+          style={`left:${pct(h.x, W)};top:${pct(h.y, H)}`}
+          data-tip={h.x < W * 0.2 ? 'start' : h.x > W * 0.8 ? 'end' : undefined}
+          data-spot={h.id}
+          aria-expanded="false"
+          aria-controls={`strip-${h.id}`}
+          aria-label={`${h.name}, ${plural(h.count, 'photo')}`}
+        >
+          <span class="spot-tip" aria-hidden="true">
+            {h.name}
+            <span class="spot-count">{h.count}</span>
+          </span>
+        </button>
+      ))
+    }
+  </div>
+
+  {!hotspots.length && <p class="map-empty">Locations coming soon.</p>}
+
+  {
+    hotspots.map((h, k) => (
+      <section class="map-strip" id={`strip-${h.id}`} data-strip={h.id} hidden aria-label={h.name}>
+        <p class="strip-head">
+          <span class="strip-name">{h.name}</span>
+          <span class="strip-count">{plural(h.count, 'photo')}</span>
+        </p>
+        <ul class="strip-list">
+          {thumbs[k].map(({ i, p, t }) => (
+            <li>
+              <a href={withBase(p.url)} data-open-index={i} style={`--ph:${p.color}`}>
+                <img src={t.src} width={t.width} height={t.height} alt={p.alt} loading="lazy" decoding="async" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</div>
+
+<script>
+  import '../../scripts/photo-map';
+</script>

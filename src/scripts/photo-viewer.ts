@@ -36,6 +36,11 @@ function init(dialog: HTMLDialogElement, list: ViewerEntry[]) {
   let pushed = false; // we added the history entry, so closing should go Back
   let ignorePop = false;
   let busy = false; // an open/close/navigate animation is running
+  let opener: HTMLElement | null = null; // set when opened from outside the grids (photo:open)
+  // The element a photo expands from and returns to: the opener while it still shows that photo,
+  // else the photo's grid tile.
+  const source = (i: number): HTMLElement | undefined =>
+    (opener && Number(opener.dataset.openIndex) === i ? opener : undefined) ?? tiles[i];
 
   // Prev/next follow the order the grids show: a grid at two columns reads in its mobile order
   // (data-im), wider grids in the DOM order (data-i). Sections stay in page order either way.
@@ -125,7 +130,7 @@ function init(dialog: HTMLDialogElement, list: ViewerEntry[]) {
     if (!animate) return;
 
     busy = true;
-    const tile = tiles[i];
+    const tile = source(i);
     const tileRect = tile?.getBoundingClientRect();
     const anims: Animation[] = [fadeBackdrop(0, 1, OPEN_MS), ...fade([panel, bar], 0, 1, OPEN_MS)];
     if (reduce.matches || !tileRect || !inView(tileRect)) {
@@ -142,7 +147,9 @@ function init(dialog: HTMLDialogElement, list: ViewerEntry[]) {
     if (!dialog.open || busy) return;
     busy = true;
     const i = index;
-    const tile = tiles[i];
+    const tile = source(i);
+    const back = opener ?? tile; // focus goes back to whatever opened the viewer
+    opener = null;
     const direct = !pushed;
 
     if (!fromHistory) {
@@ -170,10 +177,8 @@ function init(dialog: HTMLDialogElement, list: ViewerEntry[]) {
     root.classList.remove('viewer-open');
     document.title = listTitle;
     index = -1;
-    if (tile) {
-      if (direct && tileRect && !inView(tileRect)) tile.scrollIntoView({ block: 'center' });
-      tile.focus({ preventScroll: true });
-    }
+    if (tile && direct && tileRect && !inView(tileRect)) tile.scrollIntoView({ block: 'center' });
+    back?.focus({ preventScroll: true });
     busy = false;
   }
 
@@ -201,6 +206,14 @@ function init(dialog: HTMLDialogElement, list: ViewerEntry[]) {
     // Start loading the large version on intent so the expand feels instant.
     tile.addEventListener('pointerenter', () => preload(i));
     tile.addEventListener('focus', () => preload(i));
+  });
+
+  // Other openers (the Places map's thumbnails) ask by index; focus returns to them on close.
+  document.addEventListener('photo:open', (e) => {
+    const { index: i, from } = (e as CustomEvent<{ index: number; from?: HTMLElement }>).detail;
+    if (i < 0 || i >= n) return;
+    opener = from ?? null;
+    open(i);
   });
 
   dialog.addEventListener('cancel', (e) => {

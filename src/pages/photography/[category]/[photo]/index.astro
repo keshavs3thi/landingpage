@@ -6,6 +6,7 @@ import { loadPhotos } from '../../../../lib/photos/load';
 import { ogImage } from '../../../../lib/photos/images';
 import { categoryTitle, pageDescription, pageTitle, sectionsOf } from '../../../../lib/photos/entries';
 import type { Category } from '../../../../lib/photos/types';
+import { buildPlacesMap } from '../../../../lib/photos/map';
 import { withBase } from '../../../../lib/url';
 
 export const getStaticPaths = (async () => {
@@ -18,6 +19,8 @@ export const getStaticPaths = (async () => {
 
 const { category, index } = Astro.props as { category: Category; index: number };
 const { categories } = await loadPhotos();
+// Places gets the Grid / Map toggle. category.photos is the viewer order the map's indexes use.
+const map = category.slug === 'places' ? buildPlacesMap(category.photos) : undefined;
 const photo = category.photos[index];
 ---
 
@@ -31,5 +34,6 @@ const photo = category.photos[index];
   og={await ogImage(photo)}
   open={index}
   listUrl={withBase(category.url)}
+  map={map}
   listTitle={categoryTitle(category)}
 />

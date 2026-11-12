@@ -1,0 +1,22 @@
+# Defaults and per-photo details for the photos loose in photos/cars/.
+# Edited by Studio (npm run studio → Metadata); safe to edit by hand.
+
+photos:
+  06-zhp.JPG: { medium: film, location: "Sacramento, CA" }
+  scan-7-2.JPG: { medium: film, location: "San Ramon, CA" }
+  05-duality.JPG: { location: "San Ramon, CA", medium: film }
+  000094160002.JPG: { location: "San Ramon, CA", medium: film }
+  KESH9296.JPG: { location: "San Jose, CA" }
+  03-technoviolet.JPG: { location: "Atlanta, GA" }
+  KESH8637-HDR.JPG: { location: "Ellijay, GA" }
+  KESH9330.JPG: { location: "Atlanta, GA" }
+  KESH9334.JPG: { location: "Atlanta, GA" }
+  KESH9428.JPG: { location: "Atlanta, GA" }
+  KESH9436.JPG: { location: "Atlanta, GA" }
+  KESH9449.JPG: { location: "Atlanta, GA" }
+  KESH0303.JPG: { location: "Nürburg, Germany" }
+  02-cozycorner.JPG: { medium: film, location: "Mbabane, Eswatini" }
+  F23KESH-106.JPG: { medium: film, location: "Mbabane, Eswatini" }
+  KESH8553.JPG: { location: "Ellijay, GA" }
+  KESH7665.JPG: { location: "Gatlinburg, TN" }
+  01-flamethrower.JPG: { location: "Ellijay, GA" }

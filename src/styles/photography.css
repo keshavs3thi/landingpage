@@ -539,3 +539,297 @@ html.viewer-open {
     font-size: 18px;
   }
 }
+
+/* Places: Grid / Map toggle. <html data-ph-view> is set by an inline script before first paint;
+   without JS it is never set, so the grid shows and the toggle stays hidden. */
+.ph-view {
+  display: none;
+  gap: 18px;
+  max-width: 1180px;
+  margin: 0 0 22px auto;
+  font-size: 14px;
+}
+
+html[data-ph-view] .ph-view {
+  display: flex;
+}
+
+.ph-view button {
+  position: relative;
+  padding: 2px 0;
+  color: var(--text-muted);
+  transition: color var(--t-fast) ease-out;
+}
+
+.ph-view button:hover,
+.ph-view button[aria-pressed='true'] {
+  color: var(--text);
+}
+
+.ph-view button::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--t-nav) var(--ease-out);
+}
+
+.ph-view button[aria-pressed='true']::after {
+  transform: scaleX(1);
+}
+
+[data-view='map'],
+html[data-ph-view='map'] [data-view='grid'] {
+  display: none;
+}
+
+html[data-ph-view='map'] [data-view='map'] {
+  display: block;
+}
+
+/* The map: dot-matrix land, brighter where visited, soft heat where photos were taken. */
+.ph-map {
+  max-width: 1180px;
+  margin-left: auto;
+  color: var(--text);
+  overflow-x: clip; /* a heat glow or tooltip at the edge never widens the page */
+}
+
+.map-stage {
+  position: relative;
+  aspect-ratio: var(--ar);
+}
+
+.map-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.map-land,
+.map-visited {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.map-land {
+  stroke: var(--text);
+  stroke-opacity: 0.18;
+  stroke-width: 2.1;
+}
+
+.map-visited {
+  stroke: var(--text);
+  stroke-opacity: 0.45;
+  stroke-width: 2.5;
+}
+
+.map-heat {
+  mix-blend-mode: screen; /* neighbouring places bloom into each other */
+}
+
+.heat {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0.85;
+  animation: heat-breathe 6s ease-in-out infinite;
+  transition: opacity var(--t-nav) ease-out;
+}
+
+.heat.is-hover,
+.heat.is-active {
+  opacity: 1;
+  animation-play-state: paused;
+}
+
+.has-active .heat:not(.is-active) {
+  opacity: 0.4;
+}
+
+@keyframes heat-breathe {
+  0%,
+  100% {
+    transform: scale(0.94);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.95;
+  }
+}
+
+.core {
+  fill: var(--text);
+}
+
+/* Hit targets laid over the SVG (positioned in % of the stage). */
+.spot {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  border-radius: 50%;
+}
+
+.spot:focus-visible {
+  outline-offset: 0;
+  border-radius: 50%;
+}
+
+.spot-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 2px);
+  display: flex;
+  gap: 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--text);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  border: 1px solid var(--line);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 3px);
+  transition:
+    opacity var(--t-fast) ease-out,
+    transform var(--t-fast) ease-out;
+}
+
+.spot-count {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.spot:focus-visible .spot-tip,
+.spot[aria-expanded='true'] .spot-tip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (hover: hover) {
+  .spot:hover .spot-tip {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* Near the map's edges the tooltip grows inward instead of past the edge. */
+.spot[data-tip='start'] .spot-tip {
+  left: 0;
+}
+
+.spot[data-tip='end'] .spot-tip {
+  left: auto;
+  right: 0;
+}
+
+.spot[data-tip] .spot-tip,
+.spot[data-tip]:focus-visible .spot-tip,
+.spot[data-tip][aria-expanded='true'] .spot-tip {
+  transform: translateY(3px);
+}
+
+.spot[data-tip]:focus-visible .spot-tip,
+.spot[data-tip][aria-expanded='true'] .spot-tip {
+  transform: none;
+}
+
+@media (hover: hover) {
+  .spot[data-tip]:hover .spot-tip {
+    transform: none;
+  }
+}
+
+.map-empty {
+  margin: 16px 0 0;
+  color: var(--text-muted);
+}
+
+/* A place's photos, under the map. */
+.map-strip {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.strip-head {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+.strip-count {
+  color: var(--text-muted);
+}
+
+.strip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.strip-list a {
+  display: block;
+  background: var(--ph);
+}
+
+.strip-list img {
+  display: block;
+  height: 88px;
+  width: auto;
+  transition: filter var(--t-fast) ease-out;
+}
+
+@media (hover: hover) {
+  .strip-list a:hover img {
+    filter: brightness(1.06);
+  }
+}
+
+@media (max-width: 760px) {
+  .ph-view {
+    margin-bottom: 14px;
+  }
+
+  /* The map runs edge to edge on phones; every pixel of width counts. */
+  .map-stage {
+    margin: 0 calc(-1 * var(--pad));
+  }
+
+  /* One swipeable row instead of wrapping. */
+  .strip-list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 calc(-1 * var(--pad));
+    padding: 0 var(--pad);
+    scrollbar-width: none;
+  }
+
+  .strip-list li {
+    flex: none;
+  }
+
+  .map-land {
+    stroke-width: 2.6;
+  }
+
+  .map-visited {
+    stroke-width: 3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heat {
+    animation: none;
+  }
+}

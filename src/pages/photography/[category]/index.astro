@@ -5,6 +5,7 @@ import Gallery from '../../../components/photo/Gallery.astro';
 import { loadPhotos } from '../../../lib/photos/load';
 import { categoryTitle, sectionsOf } from '../../../lib/photos/entries';
 import type { Category } from '../../../lib/photos/types';
+import { buildPlacesMap } from '../../../lib/photos/map';
 import { withBase } from '../../../lib/url';
 import { SITE } from '../../../data/site';
 
@@ -15,6 +16,8 @@ export const getStaticPaths = (async () => {
 
 const { category } = Astro.props as { category: Category };
 const { categories } = await loadPhotos();
+// Places gets the Grid / Map toggle. category.photos is the viewer order the map's indexes use.
+const map = category.slug === 'places' ? buildPlacesMap(category.photos) : undefined;
 ---
 
 <Gallery
@@ -25,4 +28,5 @@ const { categories } = await loadPhotos();
   title={categoryTitle(category)}
   description={`Photographs of ${category.title.toLowerCase()} by ${SITE.name}.`}
   listUrl={withBase(category.url)}
+  map={map}
 />

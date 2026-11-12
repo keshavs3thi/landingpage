@@ -1,19 +1,7 @@
 ---
-// Featured: the featured grid in photos/layout.yml (or selected.yml until that exists).
-import Gallery from '../../components/photo/Gallery.astro';
-import { loadPhotos } from '../../lib/photos/load';
+// /photography/ has no page of its own: it opens People, the first category.
+// (Featured was retired; photos/layout.yml's `featured` grid and selected.yml are no longer shown.)
 import { withBase } from '../../lib/url';
-import { SITE } from '../../data/site';
 
-const { categories, selected, selectedLayout } = await loadPhotos();
+return Astro.redirect(withBase('/photography/people/'), 301);
 ---
-
-<Gallery
-  categories={categories}
-  sections={[{ photos: selected, layout: selectedLayout }]}
-  active={{ kind: 'selected' }}
-  heading="Featured photographs"
-  title={`Photography — ${SITE.name}`}
-  description={`Featured photographs by ${SITE.name}.`}
-  listUrl={withBase('/photography/')}
-/>

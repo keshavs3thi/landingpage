@@ -1,5 +1,5 @@
 ---
-// Page shell shared by Featured, category and photo routes: sidebar, mobile bar, grids, viewer.
+// Page shell shared by the category and photo routes: sidebar, mobile bar, grids, viewer.
 // A page is a list of sections: the loose photos, then one per project (small title and
 // description beside its grid, hairlines above and below). The viewer steps through all of them.
 import PhotoLayout from '../../layouts/PhotoLayout.astro';
@@ -7,6 +7,9 @@ import Sidebar, { type Active } from './Sidebar.astro';
 import MobileBar from './MobileBar.astro';
 import Grid from './Grid.astro';
 import Viewer from './Viewer.astro';
+import PlacesMap from './PlacesMap.astro';
+import type { PlacesMap as MapData } from '../../lib/photos/map';
+import { SITE } from '../../data/site';
 import { toEntry } from '../../lib/photos/entries';
 import type { Category, GridLayout, Photo, Project } from '../../lib/photos/types';
 
@@ -27,14 +30,18 @@ interface Props {
   open?: number; // index into all photos on the page, in section order
   listUrl: string;
   listTitle?: string; // title of the list page, when this page is a photo URL
+  map?: MapData; // adds a Grid / Map toggle above the grids (Places)
 }
 
-const { categories, sections, active, heading, title, description, og, open, listUrl, listTitle = title } =
+const { categories, sections, active, heading, title, description, og, open, listUrl, listTitle = title, map } =
   Astro.props;
 const shown = sections.filter((s) => s.photos.length);
 const photos = shown.flatMap((s) => s.photos);
 const offsets = shown.map((_, i) => shown.slice(0, i).reduce((n, s) => n + s.photos.length, 0));
 const entries = await Promise.all(photos.map(toEntry));
+// Only pages with a map wrap their grids, so every other page's markup (and :first-child rules) is unchanged.
+const GridView = map ? 'div' : Fragment;
+const gridViewAttrs = map ? { 'data-view': 'grid' } : {};
 ---
 
 <PhotoLayout
@@ -51,7 +58,35 @@ const entries = await Promise.all(photos.map(toEntry));
     <MobileBar categories={categories} active={active} />
     <main class="ph-main">
       <h1 class="visually-hidden">{heading}</h1>
+      {
+        map && (
+          <div class="ph-view" role="group" aria-label="View" data-view-toggle data-default={SITE.placesDefaultView}>
+            {/* Picks the view before the grids paint, so a #map link or the default never flashes the grid. */}
+            <script is:inline>
+              (function () {
+                var el = document.currentScript.parentElement;
+                var h = location.hash.slice(1);
+                var v = h === 'map' || h === 'grid' ? h : null;
+                if (!v) {
+                  try {
+                    v = localStorage.getItem('ph-places-view');
+                  } catch (e) {}
+                }
+                document.documentElement.dataset.phView = v === 'map' || v === 'grid' ? v : el.dataset.default;
+              })();
+            </script>
+            <button type="button" data-view-btn="grid" aria-pressed="true">Grid</button>
+            <button type="button" data-view-btn="map" aria-pressed="false">Map</button>
+          </div>
+        )
+      }
+      {map && (
+        <div data-view="map">
+          <PlacesMap map={map} photos={photos} />
+        </div>
+      )}
       {photos.length === 0 && <p class="ph-empty">No photos yet.</p>}
+      <GridView {...gridViewAttrs}>
       {
         shown.map((s, i) =>
           s.project ? (
@@ -69,6 +104,7 @@ const entries = await Promise.all(photos.map(toEntry));
           ),
         )
       }
+      </GridView>
     </main>
   </div>
   <Viewer entries={entries} open={open} listUrl={listUrl} listTitle={listTitle} />

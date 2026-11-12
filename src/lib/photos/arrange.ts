@@ -1,5 +1,5 @@
-// Grid placement, shared by the build (load.ts, Grid.astro) and the dev-only arranger
-// (src/arranger/main.ts), so the site shows exactly what the arranger showed. Pure; no Node APIs.
+// Grid placement, shared by the build (load.ts, Grid.astro) and the dev-only Studio layout tool
+// (src/studio/main.ts), so the site shows exactly what Studio showed. Pure; no Node APIs.
 //
 // A layout is a list of items in stacking order. Each item names its column and how many columns
 // it spans; its top is the bottom of the column(s) under it. Nothing is reordered or moved.

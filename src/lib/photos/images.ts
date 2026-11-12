@@ -55,3 +55,22 @@ export async function ogImage(p: Photo) {
   const img = await getImage({ src: p.image, width, format: 'jpeg', quality: QUALITY.jpeg });
   return { src: img.src, width, height: Math.round((width * p.height) / p.width) };
 }
+
+// Small fixed-height thumbnail for the places map strip (2x of its 88px display height).
+export const THUMB_H = 88;
+const thumbMemo = new Map<string, Promise<{ src: string; width: number; height: number }>>();
+export function thumb(p: Photo) {
+  if (!thumbMemo.has(p.key)) {
+    const height = Math.min(THUMB_H * 2, p.height);
+    const width = Math.round((height * p.width) / p.height);
+    thumbMemo.set(
+      p.key,
+      getImage({ src: p.image, width, format: 'webp', quality: QUALITY.webp }).then((img) => ({
+        src: img.src,
+        width: Math.round((THUMB_H * p.width) / p.height),
+        height: THUMB_H,
+      })),
+    );
+  }
+  return thumbMemo.get(p.key)!;
+}

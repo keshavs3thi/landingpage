@@ -42,8 +42,8 @@ Active state: full-brightness text versus muted text for inactive items. No acce
 
 - **Masonry that preserves every photo's true aspect ratio.** The one exception: where columns are levelled under a photo spanning them, the photo directly above may be trimmed by **at most 10%** of its height (centred crop). The viewer never crops.
 - Because dimensions are known at build time, reserve exact space for every image so nothing shifts as images load.
-- **Placement is set by hand** in `photos/layout.yml` with the arranger (`npm run arrange`, a dev-only page at `/__arrange`, never built). Each grid (Featured, each category's loose photos, each project) has its own **mobile (2 columns)** and **desktop (3 columns)** layout: a list in stacking order of photo, column and span (S/M/L = 1/2/3 columns). The arranger only accepts gap-free layouts; the build follows the file exactly (`src/lib/photos/arrange.ts`, shared by both) and never reorders. A grid not in the file yet gets an automatic gap-free layout in filename order; photos missing from a list are appended one column wide in the shortest column.
-- **Hiding:** a grid's `hidden:` list keeps photos in the folder but off the site (no page, not in Featured). **Subcategories** (projects) can be created, renamed/described, deleted, and photos moved between them in the arranger; these rename files only within their category folder (URLs don't change), and deleting a subcategory moves its photos back into the category. Photos are never deleted.
+- **Placement is set by hand** in `photos/layout.yml` with Studio's **Layout** section (`npm run studio`, a dev-only page at `/__studio`, never built; `npm run arrange` and `/__arrange` still work and lead there). Each grid (Featured, each category's loose photos, each project) has its own **mobile (2 columns)** and **desktop (3 columns)** layout: a list in stacking order of photo, column and span (S/M/L = 1/2/3 columns). The arranger only accepts gap-free layouts; the build follows the file exactly (`src/lib/photos/arrange.ts`, shared by both) and never reorders. A grid not in the file yet gets an automatic gap-free layout in filename order; photos missing from a list are appended one column wide in the shortest column.
+- **Hiding:** a grid's `hidden:` list keeps photos in the folder but off the site (no page, not in Featured). **Subcategories** (projects) can be created, renamed/described, deleted, and photos moved between them in Studio's Layout section; these rename files only within their category folder (URLs don't change), and deleting a subcategory moves its photos back into the category. Photos are never deleted.
 - Gap about 12-16px on desktop, 8-10px on mobile.
 - Columns follow the grid's own width: **3** from about 560px (including narrower project sections), **2** below. Prev/next in the viewer follows the reading order of whichever layout is showing.
 - Cap the content width so a small set doesn't look stretched.
@@ -87,7 +87,7 @@ All content is folders and files in the repo. No database, no CMS (a git-based C
 
 ```
 photos/
-  layout.yml                           # order, column and size of every photo (npm run arrange)
+  layout.yml                           # order, column and size of every photo (npm run studio → Layout)
   selected.yml                         # Featured, only until layout.yml has a featured grid
   people/                              # people, places, cars: the only folders read
     category.yml                       # optional defaults/overrides for the loose photos
@@ -111,9 +111,9 @@ photos/
 
 - `NN-` (optional) only sets the default order for photos not arranged yet in `layout.yml`; it is not part of the title or URL. Reordering never needs a rename (renaming changes the URL).
 - The title is the words between, dashes as spaces, in Title Case.
-- After `__`: a 4-digit number is the year; the first other part is the **film stock**, which makes the photo **film**; the next is the film camera. Order of parts doesn't matter except film before camera.
+- After `__`: a 4-digit number is the year; the first other part is the **film stock**, which makes the photo **film**; the next is the film camera. Order of parts doesn't matter except film before camera. Older files that use single underscores (`01-zahra_2022_hp5.jpg`) read the same way, as long as one part is a 4-digit year and the name has no `__`.
 - **Film photos ignore EXIF entirely** (it's the scanner's): camera, lens, exposure and date come only from the filename or yml. A film photo without a year gets a build warning. Digital photos show the EXIF date.
-- Stock names are cased from a small table (`tri-x-400` → Tri-X 400, `cinestill-800t` → CineStill 800T); others are guessed (`portra-400` → Portra 400, `hp5` → HP5). Anything unusual can be set in yml.
+- Stock names are cased from a small table (`tri-x-400` → Tri-X 400, `cinestill-800t` → CineStill 800T); others are guessed (`portra-400` → Portra 400, `hp5` → HP5). Anything unusual can be set in Studio's Metadata section (or by hand in yml).
 - Camera, phone and scanner default names (`KESH…`, `IMAG…`, `R1-…`, `scan-…`, all digits) have no title; the viewer shows the project title or "Photograph".
 - The URL is `/photography/<category>/<title-slug>/` (`kesh1234` for untitled names).
 - `npm run photo-names` prints what every file will read as (title, film, year, camera, URL) and flags problems, to check renames without a full build.
@@ -133,7 +133,7 @@ photos:                   # optional per-photo overrides, keyed by filename; the
     alt: Short description for screen readers
 ```
 
-`photos/selected.yml` was the curated Featured set. It is read only until `layout.yml` has a `featured` grid; from then on, Featured is whatever that grid holds (add/remove in the arranger):
+`photos/selected.yml` was the curated Featured set. It is read only until `layout.yml` has a `featured` grid; from then on, Featured is whatever that grid holds (add/remove in Studio's Layout section):
 
 ```yaml
 - people/wedding-for-x/01-first-look__portra-400__2025.jpg
@@ -148,6 +148,21 @@ Rules:
 - Source JPEGs are **gitignored and never committed**; they live only in the local `photos/` folder. The `.yml` files are committed.
 
 **Publishing:** commit any code/yml changes, then run `npm run deploy`. It builds locally and pushes only `dist/` (resized, EXIF-stripped images) to the `main` branch of the `keshavs3thi.github.io` repo, which serves https://keshavsethi.com/. There is no CI build, since CI has no access to the photos. Document this routine in the README, including how to add a photo and a project, and how to edit `selected.yml`.
+
+## 8a. Studio: Metadata section
+
+`npm run studio` opens `/__studio`, the dev-only tools. **Layout** is the grid arranger described in §5. **Metadata** edits each photo's details without touching YAML:
+
+- Pick a folder on the left. The number beside it counts photos with no place yet. Filters: Missing place, Missing alt, Film, Digital.
+- Select photos: click selects one, shift-click selects a range, ⌘/Ctrl-click adds or removes one, `A` selects everything shown and `Esc` clears.
+- Edit fields in the side panel: medium, film stock, camera, lens, date, place, subject, title and alt.
+  - With several photos selected, a value applies to all of them, and fields whose values differ show *Mixed*.
+  - An empty field inherits. Its grey placeholder shows the value and its source: the filename, the folder's yml, EXIF (digital only) or automatic.
+  - ↺ removes a photo's override.
+  - Naming a film stock also makes the photo film.
+- Nothing is written until **Save** (or ⌘/Ctrl-S). Studio then writes each photo's overrides as one line under `photos:` in its folder's `category.yml` (created if missing) or `project.yml`. Comments and everything else in those files are kept.
+- Dates are `YYYY`, `YYYY-MM` or `YYYY-MM-DD`.
+- Code: `src/integrations/photo-studio.ts` and `studio-meta.ts` on the server, `src/studio/` for the page.
 
 ## 9. Image pipeline (performance without visible quality loss)
 
@@ -208,9 +223,21 @@ Build with generated **placeholder photos** before real ones exist: a script tha
 - [ ] Lighthouse performance 90+ on mobile; the first grid screen is under about 1MB.
 - [ ] Reduced-motion and keyboard behavior work.
 
+## 15a. Places map (Grid / Map toggle)
+
+The Places page has a small **Grid / Map** toggle above the grid. Map shows a dot-matrix world, drawn at build time from Natural Earth 110m data. Countries with photos have brighter dots, and the rest stay faint ("still lots to see"). Soft heat spots mark where photos were taken: they grow with the square root of the photo count, and nearby places blend together. Hovering or focusing a spot shows the place and its photo count. Clicking it opens a strip of thumbnails below the map, and each thumbnail opens the usual viewer.
+
+- **Default view:** `SITE.placesDefaultView` (`'grid'` or `'map'`), in `src/data/site.ts`. **TBD.** A `#map` or `#grid` link and the visitor's last choice take priority. Without JS, the page shows the grid and hides the toggle.
+- **Tagging:** in Studio's **Metadata** section (`npm run studio`, then Metadata), select photos and search a city in the Place field. Picking a city sets each photo's `location` and adds the place with its coordinates to `photos/places.yml`, using an offline GeoNames list, so no network is needed. If no city matches (a park, a road), choose "pick on the map" and click the spot. By hand, the same thing is `location:` in `photos/places/category.yml` plus an entry in `places.yml`.
+- **Coordinates:** set them in `photos/places.yml`, keyed by the exact `location` string: `"Kyoto, Japan": { lat: 35.01, lng: 135.77 }`. The country is worked out from the point. Add `country: <Natural Earth name>` only if the point lands in the sea. A location with no entry gives a build warning and is left off the map.
+- **GPS is never read from images for the map.** Published files still carry no location data, and the GPS check in `photo-report` still applies.
+- **Helper:** `npm run suggest-places` prints ready-to-edit blocks for both files from any GPS found in `photos/places/` or `../photo-originals/` (matched by filename). It never writes files and makes no network calls. Film scans and photos without GPS are listed to tag by hand.
+- **Code:** `src/lib/photos/map.ts` (build), `src/components/photo/PlacesMap.astro`, `src/scripts/photo-map.ts`, and the map section of `photography.css`.
+
 ## 16. Open items (TBD, do not guess)
 
 - ~~Year pages~~: decided: one grid, no project headings.
 - Real project folders, names, and the actual `selected.yml` photos.
 - Whether any photos need titles beyond the few that have them (title is optional everywhere).
 - Final typeface (shared decision with the landing page).
+- Places map: default view (`SITE.placesDefaultView`), and a `location` for each Places photo.

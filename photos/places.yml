@@ -1,0 +1,28 @@
+# Places map: where each `location:` is on the globe. Easiest: npm run studio → Metadata → Place, which
+# fills this in for you. Keys must match a photo's `location:` exactly
+# (set in photos/places/category.yml, per photo under `photos:` or as a folder default).
+# City-level coordinates are plenty: the map draws soft heat spots, not pins.
+#
+#   "Kyoto, Japan": { lat: 35.01, lng: 135.77 }
+#   "Lisbon, Portugal": { lat: 38.72, lng: -9.14, label: Lisbon }
+#
+# Optional fields:
+#   label:   how the place reads on the map (defaults to the key)
+#   country: Natural Earth country name, only needed if the point lands in the sea
+#
+# `npm run suggest-places` prints coordinates for photos whose originals still have GPS.
+
+Mbabane, Eswatini: { lat: -26.3167, lng: 31.1333 }
+Eindhoven, Netherlands: { lat: 51.4408, lng: 5.4778 }
+San Ramon, CA: { lat: 37.7799, lng: -121.978 }
+San Francisco, CA: { lat: 37.7749, lng: -122.4194 }
+New Delhi, India: { lat: 28.6358, lng: 77.2245 }
+Atlanta, GA: { lat: 33.749, lng: -84.388 }
+Cape Town, South Africa: { lat: -33.9258, lng: 18.4232 }
+Reykjavík, Iceland: { lat: 64.1355, lng: -21.8954 }
+Sacramento, CA: { lat: 38.5816, lng: -121.4944 }
+San Jose, CA: { lat: 37.3394, lng: -121.895 }
+Köln, Germany: { lat: 50.9333, lng: 6.95 }
+Nürburg, Germany: { lat: 51.2, lng: 6.93 }
+Ellijay, GA: { lat: 34.6948, lng: -84.4821 }
+Gatlinburg, TN: { lat: 35.7145, lng: -83.5119 }

@@ -15,7 +15,6 @@ export const GET: APIRoute = async ({ site }) => {
     ...(SITE.showAbout ? ['/about/'] : []),
     ...(hasResumePdf() ? ['/resume/'] : []),
     ...(SITE.showWorkshop ? ['/workshop/', ...workshop.flatMap((w) => w.url ?? [])] : []),
-    '/photography/',
     ...categories.flatMap((c) => [c.url, ...c.photos.map((ph) => ph.url)]),
   ];
   const urls = paths.map((p) => `  <url><loc>${esc(new URL(withBase(p), site).href)}</loc></url>`).join('\n');

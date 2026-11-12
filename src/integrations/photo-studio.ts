@@ -1,7 +1,9 @@
-// Dev-only grid arranger at /__arrange (npm run arrange). Hooks into the dev server only, so none of
-// it exists in `astro build`. The page (src/arranger/) drags photos into columns, hides photos,
-// manages projects (subcategories) and saves photos/layout.yml; the site then follows that file
-// exactly (see src/lib/photos/arrange.ts).
+// Studio: dev-only photo tools at /__studio (npm run studio; /__arrange redirects here). Hooks into the
+// dev server only, so none of it exists in `astro build`. The page (src/studio/) has two sections:
+// - Layout drags photos into columns, hides photos, manages projects (subcategories) and saves
+//   photos/layout.yml; the site then follows that file exactly (see src/lib/photos/arrange.ts).
+// - Metadata edits per-photo fields (film, camera, date, place, title, alt...) and writes them to the
+//   folder's category.yml / project.yml `photos:` block, plus new places to photos/places.yml.
 //
 // File changes are limited to renames inside one category folder, creating a project folder with
 // its project.yml, and removing a project folder once its photos have been moved out. Photos are
@@ -13,16 +15,20 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AstroIntegration } from 'astro';
 import sharp from 'sharp';
 import { parseDocument } from 'yaml';
+import { Refused, metaData, saveMeta, searchCities } from './studio-meta';
 
 type LoadModule = typeof import('../lib/photos/load');
 type ArrangeModule = typeof import('../lib/photos/arrange');
+type FormatModule = typeof import('../lib/photos/format');
+type MapModule = typeof import('../lib/photos/map');
 type Entry = import('../lib/photos/arrange').Entry;
 type Layout = Record<string, { mobile?: Entry[]; desktop?: Entry[]; hidden?: string[] }>;
 
 const ROOT = join(process.cwd(), 'photos');
 const LOAD = '/src/lib/photos/load.ts';
+const FORMAT = '/src/lib/photos/format.ts';
 const HEADER = `# Where every photo sits in each photography grid, for phones (mobile: 2 columns) and everything
-# wider (desktop: 3 columns). Written by the arranger (npm run arrange); safe to edit by hand.
+# wider (desktop: 3 columns). Written by Studio (npm run studio); safe to edit by hand.
 # Photos stack in list order: each goes at the bottom of column \`col\` (1 = left) and spans \`span\`
 # columns (1 = S, 2 = M, 3 = L). A photo spanning uneven columns trims the photos above it by up to
 # 10% to level them; more than that is an error, and the build leaves a gap rather than guess.
@@ -63,8 +69,6 @@ function toYaml(layout: Layout, order: string[]): string {
   return out;
 }
 
-class Refused extends Error {}
-
 const send = (res: ServerResponse, status: number, type: string, body: string | Buffer) => {
   res.statusCode = status;
   res.setHeader('Content-Type', type);
@@ -82,9 +86,9 @@ const readBody = (req: IncomingMessage) =>
     req.on('error', fail);
   });
 
-export default function photoArranger(): AstroIntegration {
+export default function photoStudio(): AstroIntegration {
   return {
-    name: 'photo-arranger',
+    name: 'photo-studio',
     hooks: {
       'astro:server:setup': ({ server, logger }) => {
         const mod = <T>(id: string) => server.ssrLoadModule(id) as Promise<T>;
@@ -252,23 +256,28 @@ export default function photoArranger(): AstroIntegration {
 
         server.middlewares.use(async (req, res, next) => {
           const url = new URL(req.url ?? '/', 'http://x');
-          if (!url.pathname.startsWith('/__arrange')) return next();
+          if (url.pathname.startsWith('/__arrange')) {
+            res.statusCode = 302; // the old name
+            res.setHeader('Location', '/__studio');
+            return res.end();
+          }
+          if (!url.pathname.startsWith('/__studio')) return next();
           try {
-            if (url.pathname === '/__arrange' || url.pathname === '/__arrange/') {
-              const css = readFileSync(join(process.cwd(), 'src/arranger/arranger.css'), 'utf8');
+            if (url.pathname === '/__studio' || url.pathname === '/__studio/') {
+              const css = readFileSync(join(process.cwd(), 'src/studio/studio.css'), 'utf8');
               return send(
                 res,
                 200,
                 'text/html; charset=utf-8',
-                `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Arrange photos</title>` +
+                `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Studio</title>` +
                   `<meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style></head>` +
-                  `<body><div id="app">Loading…</div><script type="module" src="/src/arranger/main.ts"></script></body></html>`,
+                  `<body><div id="app">Loading…</div><script type="module" src="/src/studio/main.ts"></script></body></html>`,
               );
             }
 
-            if (url.pathname === '/__arrange/api/data') return json(res, 200, await data());
+            if (url.pathname === '/__studio/api/data') return json(res, 200, await data());
 
-            if (url.pathname === '/__arrange/thumb') {
+            if (url.pathname === '/__studio/thumb') {
               const key = url.searchParams.get('k') ?? '';
               const path = join(ROOT, key);
               if (!key || key.includes('..') || !path.startsWith(ROOT)) return send(res, 400, 'text/plain', 'bad key');
@@ -279,7 +288,7 @@ export default function photoArranger(): AstroIntegration {
               return send(res, 200, 'image/jpeg', await thumbs.get(stamp)!);
             }
 
-            if (url.pathname === '/__arrange/api/save' && req.method === 'POST') {
+            if (url.pathname === '/__studio/api/save' && req.method === 'POST') {
               const { layout } = JSON.parse(await readBody(req)) as { layout: Layout };
               // Refuse anything that wouldn't be gap-free or complete, so a save never ships a hole.
               const problems = await problemsIn(layout);
@@ -292,7 +301,7 @@ export default function photoArranger(): AstroIntegration {
 
             // A file operation, then the layout the arranger worked out for after it (which also
             // keeps any unsaved arranging). The layout is checked against the folders as they are now.
-            if (url.pathname === '/__arrange/api/op' && req.method === 'POST') {
+            if (url.pathname === '/__studio/api/op' && req.method === 'POST') {
               const body = JSON.parse(await readBody(req)) as { op: string; layout: Layout; [k: string]: any };
               let created: string | undefined;
               let moved = false;
@@ -301,13 +310,31 @@ export default function photoArranger(): AstroIntegration {
               else if (body.op === 'delete') (deleteProject(body.grid), (moved = true));
               else if (body.op === 'move') (movePhoto(body.from, body.to, body.file), (moved = true));
               else throw new Refused(`unknown operation: ${body.op}`);
-              logger.info(`arranger: ${body.op} ${body.grid ?? body.file ?? body.title ?? ''}`);
+              logger.info(`studio: ${body.op} ${body.grid ?? body.file ?? body.title ?? ''}`);
               await refresh();
               const problems = await problemsIn(body.layout);
               if (!problems.length) await writeLayout(body.layout);
               server.hot.send({ type: 'full-reload', path: '*' });
               return json(res, 200, { ok: true, created, moved, problems });
             }
+
+            // ---- Metadata section (studio-meta.ts) ----
+            if (url.pathname === '/__studio/api/meta' && req.method === 'GET')
+              return json(res, 200, await metaData(await mod<LoadModule>(LOAD), await mod<FormatModule>(FORMAT)));
+
+            if (url.pathname === '/__studio/api/meta' && req.method === 'POST') {
+              const written = await saveMeta(await mod<LoadModule>(LOAD), JSON.parse(await readBody(req)));
+              logger.info(`studio: metadata saved to ${written.join(', ') || 'nothing'}`);
+              await refresh();
+              server.hot.send({ type: 'full-reload', path: '*' }); // open gallery tabs pick it up
+              return json(res, 200, { ok: true, written });
+            }
+
+            if (url.pathname === '/__studio/api/cities')
+              return json(res, 200, searchCities(url.searchParams.get('q') ?? ''));
+
+            if (url.pathname === '/__studio/api/world')
+              return json(res, 200, (await mod<MapModule>('/src/lib/photos/map.ts')).studioWorld());
 
             return send(res, 404, 'text/plain', 'not found');
           } catch (e) {
@@ -317,7 +344,7 @@ export default function photoArranger(): AstroIntegration {
           }
         });
 
-        logger.info('photo arranger at /__arrange');
+        logger.info('photo studio at /__studio');
       },
     },
   };

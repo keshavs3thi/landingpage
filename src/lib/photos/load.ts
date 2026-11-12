@@ -4,8 +4,8 @@
 // category.yml/project.yml defaults > EXIF. Film photos ignore EXIF entirely (it's the scanner's).
 // Duplicate slugs fail the build; everything else that's off is a warning.
 //
-// Order and placement in every grid come from photos/layout.yml (written by the arranger,
-// npm run arrange; see arrange.ts). Featured is the layout's `featured` grid, or selected.yml
+// Order and placement in every grid come from photos/layout.yml (written by Studio's Layout section,
+// npm run studio; see arrange.ts). Featured is the layout's `featured` grid, or selected.yml
 // until that exists. Filename numbers only set the default order of photos not arranged yet.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -39,7 +39,7 @@ const IMAGES = import.meta.glob<ImageMetadata>('/photos/{people,places,cars}/**/
   import: 'default',
 });
 
-interface Overrides {
+export interface Overrides {
   title?: string;
   alt?: string;
   location?: string;
@@ -90,7 +90,7 @@ function readYaml<T>(path: string): T | undefined {
   }
 }
 
-async function readExif(path: string) {
+export async function readExif(path: string) {
   try {
     const d = await exifr.parse(path, {
       pick: ['Make', 'Model', 'LensModel', 'FNumber', 'ExposureTime', 'ISO', 'DateTimeOriginal'],
@@ -269,7 +269,7 @@ async function loadSources(): Promise<Sources> {
 
 let sources: Promise<Sources> | undefined;
 export const loadPhotoSources = () => (sources ??= loadSources());
-// After the arranger moves files or adds/removes project folders.
+// After Studio moves files, adds/removes project folders or edits photo metadata.
 export function reloadPhotoSources() {
   sources = undefined;
   cached = undefined;
@@ -408,7 +408,7 @@ async function load(): Promise<PhotoData> {
   for (const key of Object.keys(layout))
     if (!known.has(key)) warn(`photos/layout.yml: no grid called "${key}" (folder names must match exactly)`);
   const auto = [...known].filter((k) => !layout[k]?.desktop || !layout[k]?.mobile);
-  if (auto.length) warn(`not arranged yet, so laid out automatically: ${auto.join(', ')} (npm run arrange)`);
+  if (auto.length) warn(`not arranged yet, so laid out automatically: ${auto.join(', ')} (npm run studio)`);
 
   return { categories, selected: featured.photos, selectedLayout: featured.layout };
 }

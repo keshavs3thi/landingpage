@@ -1,0 +1,29 @@
+# Defaults and per-photo details for the photos loose in photos/places/.
+# Edited by Studio (npm run studio → Metadata); safe to edit by hand.
+
+photos:
+  3.JPG: { medium: digital, location: "Mbabane, Eswatini" }
+  4.JPG: { medium: digital, location: "Mbabane, Eswatini" }
+  5.JPG: { medium: digital, location: "Mbabane, Eswatini" }
+  6.JPG: { medium: digital, location: "Mbabane, Eswatini" }
+  7.JPG: { medium: digital, location: "Mbabane, Eswatini" }
+  8.JPG: { medium: digital, location: "Mbabane, Eswatini" }
+  9.JPG: { medium: digital, location: "Mbabane, Eswatini" }
+  10.JPG: { medium: digital, location: "Mbabane, Eswatini" }
+  2.JPG: { location: "Atlanta, GA" }
+  KESH0964.JPG: { location: "Atlanta, GA" }
+  KESH6337.JPG: { location: "Atlanta, GA" }
+  R1-09328-0032.JPG: { location: "Atlanta, GA" }
+  1.JPG: { medium: digital, title: red light, location: "Eindhoven, Netherlands" }
+  11.JPG: { medium: film, location: "San Ramon, CA" }
+  scan-2-3.JPG: { medium: film, location: "San Ramon, CA" }
+  scan-14.JPG: { medium: film, film: Expired Gold 200, location: "New Delhi, India" }
+  R1-09328-0000.JPG: { medium: film, location: "San Francisco, CA" }
+  R1-09328-0003.JPG: { medium: film, location: "San Francisco, CA" }
+  scan-20-2.JPG: { medium: film, location: "San Francisco, CA" }
+  scan-34.JPG: { medium: film, location: "San Francisco, CA" }
+  14.JPG: { medium: film, location: "Cape Town, South Africa", date: "2024" }
+  15.JPG: { medium: film, location: "Cape Town, South Africa", date: "2024" }
+  16.JPG: { location: "Cape Town, South Africa", date: "2024", medium: film }
+  12.JPG: { location: "Reykjavík, Iceland" }
+  13.JPG: { location: "Reykjavík, Iceland" }

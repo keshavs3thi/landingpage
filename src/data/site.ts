@@ -21,5 +21,8 @@ export const SITE = {
   // sitemap, and marked noindex. Set true to put it in the nav.
   showWorkshop: false,
 
+  // Places photography page: which view shows first, 'grid' or 'map'. TBD: decide the default.
+  placesDefaultView: 'grid' as 'grid' | 'map',
+
   baseBg: '#141414', // dark stage; hover shifts to a deep tint of each accent
 } as const;

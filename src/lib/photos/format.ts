@@ -64,7 +64,7 @@ const DEFAULT_NAME = /^(?:kesh|imag?|img|dsc[f]?|pxl|scan|r\d+|[a-z]\d{2}kesh)[\
 const SMALL_WORDS = new Set(['a', 'an', 'and', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with']);
 
 // Stock names whose casing can't be guessed from the slug. Anything else: "portra-400" -> "Portra 400".
-const FILM_NAMES: Record<string, string> = {
+export const FILM_NAMES: Record<string, string> = {
   'tri-x': 'Tri-X',
   'tri-x-400': 'Tri-X 400',
   'tri-x-320': 'Tri-X 320',
@@ -103,8 +103,19 @@ function titleCase(part: string): string {
     .join(' ');
 }
 
+// Parts after the title are separated by "__". Some older files use a single "_"
+// (01-photoception_2023_hp5): with no "__", single underscores count as separators too, but only when
+// one of the parts is a year, so a title that merely contains "_" stays whole.
+function splitParts(base: string): [string, string[]] {
+  const [head, ...parts] = base.split('__');
+  if (parts.length || !base.includes('_')) return [head, parts];
+  const num = base.match(/^\d+[-_ .]+(?=.)/)?.[0] ?? '';
+  const [h, ...rest] = base.slice(num.length).split('_');
+  return rest.some((r) => /^\d{4}$/.test(r.trim())) ? [num + h, rest] : [head, parts];
+}
+
 export function parseFilename(file: string): ParsedName {
-  const [head, ...parts] = file.replace(/\.[^.]+$/, '').split('__');
+  const [head, parts] = splitParts(file.replace(/\.[^.]+$/, ''));
   const titlePart = head.replace(/^\d+[-_ .]+(?=.)/, '');
   const out: ParsedName = { slug: slugify(titlePart) || slugify(head), extra: [] };
   if (!DEFAULT_NAME.test(titlePart)) out.title = titleCase(titlePart);

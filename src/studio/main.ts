@@ -1,4 +1,4 @@
-// The photo arranger (dev only; served by src/integrations/photo-arranger.ts at /__arrange).
+// Studio's Layout section (dev only; served by src/integrations/photo-studio.ts at /__studio).
 // Drag photos into columns, set S/M/L, hide photos, manage subcategories, save photos/layout.yml.
 // Every change is run through the same place() the build uses; a change that would leave a gap is
 // refused, with the reason shown.
@@ -15,6 +15,7 @@ import {
   type Item,
   type View,
 } from '../lib/photos/arrange';
+import { initMeta, metaDirty, renderMeta, showMeta } from './meta';
 
 interface P {
   id: string; // as written in layout.yml for its grid
@@ -61,7 +62,7 @@ const lc = (s: string) => s.toLowerCase();
 
 let data: Data;
 let work = new Map<string, Work>();
-let cur = 'featured';
+let cur = 'people'; // Featured was retired from the site, so it isn't offered here
 let view: Cols = 3;
 let sel: string | null = null;
 let message = '';
@@ -70,6 +71,15 @@ let trayFilter = 'all';
 let confirmDelete = false;
 let busy = false;
 const history: { key: string; w: string }[] = [];
+
+// Studio's two sections. Each keeps its unsaved work in memory, so switching never loses anything.
+type Section = 'layout' | 'metadata';
+let section: Section = location.hash === '#metadata' ? 'metadata' : 'layout';
+const sectionNav = () => `<h1>Studio</h1>
+  <div class="sections" role="group" aria-label="Section">
+    <button data-section="layout" aria-pressed="${section === 'layout'}" class="${section === 'layout' ? 'on' : ''}">Layout</button>
+    <button data-section="metadata" aria-pressed="${section === 'metadata'}" class="${section === 'metadata' ? 'on' : ''}">Metadata</button>
+  </div>`;
 
 // ---- lookups ------------------------------------------------------------------------------------
 
@@ -86,7 +96,7 @@ const metrics = (n: Cols) => {
   const cw = FRAME_W[n] / (n + (n - 1) * g);
   return { cw, gap: g * cw, px: (k: number, m: number) => k * cw + m * g * cw };
 };
-const thumb = (p: P) => `/__arrange/thumb?k=${encodeURIComponent(p.key)}`;
+const thumb = (p: P) => `/__studio/thumb?k=${encodeURIComponent(p.key)}`;
 const pageUrl = (key: string) => {
   if (isFeatured(key)) return '/photography/';
   const [cat, proj] = key.split('/');
@@ -239,7 +249,7 @@ async function save() {
   render();
   try {
     const layout = buildLayout();
-    const { ok, out } = await post('/__arrange/api/save', { layout });
+    const { ok, out } = await post('/__studio/api/save', { layout });
     if (!ok) say(`Not saved: ${(out.problems ?? []).join(' · ')}`, true);
     else {
       data.layout = layout;
@@ -259,7 +269,7 @@ async function op(body: Record<string, unknown>, layout: Layout, done: string, g
   say('Working…');
   render();
   try {
-    const { ok, out } = await post('/__arrange/api/op', { ...body, layout });
+    const { ok, out } = await post('/__studio/api/op', { ...body, layout });
     if (!ok) say(`Didn’t work: ${(out.problems ?? []).join(' · ')}`, true);
     else {
       await reload();
@@ -336,7 +346,7 @@ function deleteProject(key: string) {
 }
 
 async function reload() {
-  data = await (await fetch('/__arrange/api/data')).json();
+  data = await (await fetch('/__studio/api/data')).json();
   allMap = new Map(data.all.map((p) => [lc(p.id), p]));
   work = new Map(data.grids.map((g) => [g.key, fromLayout(g)]));
   history.length = 0;
@@ -444,8 +454,7 @@ function navHtml() {
   };
   const cats = data.grids.filter((g) => g.kind === 'category');
   return `<nav class="grids">
-    <h1>Arrange</h1>
-    ${item(gridOf('featured'), 'Featured')}
+    ${sectionNav()}
     ${cats
       .map(
         (c) => `<div class="cat">
@@ -476,6 +485,7 @@ function projectHtml(g: Grid) {
 }
 
 function render() {
+  if (section === 'metadata') return renderMeta();
   const g = gridOf(cur);
   const w = work.get(cur)!;
   const err = firstError(cur, w[view], view) || firstError(cur, w[other(view)], other(view));
@@ -635,7 +645,19 @@ addEventListener('pointerup', () => {
 
 // ---- clicks, forms and keys ---------------------------------------------------------------------
 
+// Registered before the section handlers below, so a switch is seen by the new section only.
+initMeta({ app, nav: sectionNav, active: () => section === 'metadata' });
 app.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-section]');
+  if (!b || busy || b.dataset.section === section) return;
+  section = b.dataset.section as Section;
+  window.history.replaceState(null, '', `#${section}`); // plain `history` here is the undo list
+  if (section === 'metadata') void showMeta();
+  else if (data) render();
+});
+
+app.addEventListener('click', (e) => {
+  if (section !== 'layout') return;
   const t = e.target as HTMLElement;
   const b = t.closest<HTMLElement>('button');
   const frame = t.closest<HTMLElement>('[data-frame]');
@@ -672,6 +694,7 @@ app.addEventListener('click', (e) => {
 });
 
 app.addEventListener('change', (e) => {
+  if (section !== 'layout') return;
   const t = e.target as HTMLSelectElement;
   if (t.matches('[data-filter]')) {
     trayFilter = t.value;
@@ -681,6 +704,7 @@ app.addEventListener('change', (e) => {
 
 app.addEventListener('submit', (e) => {
   e.preventDefault();
+  if (section !== 'layout') return;
   const form = e.target as HTMLFormElement;
   const f = new FormData(form);
   if (form.dataset.new) createProject(form.dataset.new, String(f.get('title') ?? ''));
@@ -697,6 +721,7 @@ function undo() {
 }
 
 addEventListener('keydown', (e) => {
+  if (section !== 'layout') return;
   if ((e.target as HTMLElement).closest('input, select, textarea')) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
     e.preventDefault();
@@ -712,13 +737,15 @@ addEventListener('keydown', (e) => {
 });
 
 addEventListener('beforeunload', (e) => {
-  if (data && data.grids.some((g) => status(g.key) === 'changed')) e.preventDefault();
+  if ((data && data.grids.some((g) => status(g.key) === 'changed')) || metaDirty()) e.preventDefault();
 });
 
 // ---- start --------------------------------------------------------------------------------------
 
 (async () => {
+  if (section === 'metadata') void showMeta(); // the layout data loads behind it
   await reload();
+  if (section === 'metadata') return;
   render();
   if (data.grids.some((g) => status(g.key) === 'auto')) {
     say('Grids marked ● aren’t in layout.yml yet and show their automatic layout. Save to keep them as shown.');

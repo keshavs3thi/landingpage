@@ -39,7 +39,7 @@ export const PROJECTS: Project[] = [
     width: 1500,
     height: 1342,
     alt: 'Black and silver Fujifilm X-T3 mirrorless camera with an 18-55mm lens, seen from the front at a three-quarter angle',
-    href: '/photography/',
+    href: '/photography/people/',
     status: 'live',
     accent: '#17B8B0', // teal: furthest hue from the other accents
     layout: {

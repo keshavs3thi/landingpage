@@ -1,5 +1,5 @@
 # Where every photo sits in each photography grid, for phones (mobile: 2 columns) and everything
-# wider (desktop: 3 columns). Written by the arranger (npm run arrange); safe to edit by hand.
+# wider (desktop: 3 columns). Written by Studio (npm run studio); safe to edit by hand.
 # Photos stack in list order: each goes at the bottom of column `col` (1 = left) and spans `span`
 # columns (1 = S, 2 = M, 3 = L). A photo spanning uneven columns trims the photos above it by up to
 # 10% to level them; more than that is an error, and the build leaves a gap rather than guess.
@@ -14,16 +14,16 @@ featured:
     - { photo: people/01-photoception_2023_hp5.JPG, col: 1, span: 2 }
     - { photo: people/06.JPG, col: 1, span: 2 }
     - { photo: places/2.JPG, col: 1, span: 2 }
-    - { photo: places/10.JPG, col: 3 }
-    - { photo: places/13.JPG, col: 3 }
+    - { photo: cars/02-cozycorner.JPG, col: 3 }
+    - { photo: people/Waffle/scan-1-2.JPG, col: 3 }
   mobile:
     - { photo: people/Anele/anele-01.JPG, col: 1, span: 2 }
     - { photo: people/Anele/anele-04.JPG, col: 1 }
     - { photo: people/01-photoception_2023_hp5.JPG, col: 2 }
     - { photo: people/06.JPG, col: 2 }
     - { photo: places/2.JPG, col: 1, span: 2 }
-    - { photo: places/10.JPG, col: 1 }
-    - { photo: places/13.JPG, col: 2 }
+    - { photo: people/Waffle/scan-1-2.JPG, col: 1 }
+    - { photo: cars/02-cozycorner.JPG, col: 2 }
 
 people:
   desktop:
@@ -170,15 +170,13 @@ cars:
     - { photo: KESH0303.JPG, col: 3 }
     - { photo: KESH7665.JPG, col: 2 }
     - { photo: KESH8553.JPG, col: 3 }
-    - { photo: KESH8637-HDR.JPG, col: 1 }
-    - { photo: KESH9296.JPG, col: 2 }
-    - { photo: KESH9334.JPG, col: 2 }
-    - { photo: KESH9428.JPG, col: 1 }
+    - { photo: KESH8637-HDR.JPG, col: 2 }
     - { photo: KESH9436.JPG, col: 2 }
-    - { photo: KESH9330.JPG, col: 3 }
-    - { photo: KESH9449.JPG, col: 3 }
-    - { photo: zabrio.JPG, col: 2, span: 2 }
-    - { photo: scan-7-2.JPG, col: 1 }
+    - { photo: KESH9428.JPG, col: 1 }
+    - { photo: KESH9449.JPG, col: 1 }
+    - { photo: zabrio.JPG, col: 3 }
+    - { photo: KESH9296.JPG, col: 3 }
+    - { photo: scan-7-2.JPG, col: 2 }
   mobile:
     - { photo: 01-flamethrower.JPG, col: 1 }
     - { photo: 02-cozycorner.JPG, col: 2 }
@@ -192,13 +190,12 @@ cars:
     - { photo: KESH8553.JPG, col: 2 }
     - { photo: KESH8637-HDR.JPG, col: 2 }
     - { photo: KESH9296.JPG, col: 2 }
-    - { photo: KESH9330.JPG, col: 2 }
     - { photo: KESH9428.JPG, col: 1 }
     - { photo: KESH9436.JPG, col: 2 }
     - { photo: KESH9449.JPG, col: 1 }
-    - { photo: KESH9334.JPG, col: 2 }
     - { photo: scan-7-2.JPG, col: 2 }
     - { photo: zabrio.JPG, col: 1 }
+  hidden: [KESH9334.JPG, KESH9330.JPG]
 
 cars/720s:
   desktop:
@@ -225,9 +222,8 @@ cars/g82:
     - { photo: g82-01.JPG, col: 1, span: 2 }
     - { photo: g82-03.JPG, col: 1 }
     - { photo: g82-02.JPG, col: 2 }
-    - { photo: KESH9316.JPG, col: 3 }
   mobile:
     - { photo: g82-01.JPG, col: 1, span: 2 }
     - { photo: g82-02.JPG, col: 1 }
     - { photo: g82-03.JPG, col: 2 }
-    - { photo: KESH9316.JPG, col: 2 }
+  hidden: [KESH9316.JPG]
