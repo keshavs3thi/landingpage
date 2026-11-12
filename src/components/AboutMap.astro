@@ -1,0 +1,333 @@
+---
+// About page map: the same dot-matrix world as the Places photo map. Soft glows where Keshav has lived,
+// small dots where he has worked or studied. Each spot is a button whose tooltip lists what happened
+// there (hover, focus or tap); nothing navigates. Data: src/data/about-map.ts + src/data/resume.ts.
+import { buildAboutMap, type AboutItem } from '../lib/about-map';
+
+const map = buildAboutMap();
+const { width: W, height: H, hotspots } = map;
+const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
+const lived = (items: AboutItem[]) => items.some((i) => i.kind === 'lived');
+const work = (items: AboutItem[]) => items.filter((i): i is Extract<AboutItem, { kind: 'work' }> => i.kind === 'work');
+const livedYears = (items: AboutItem[]) =>
+  items.flatMap((i) => (i.kind === 'lived' && i.years ? [i.years] : [])).join(', ');
+const describe = (h: (typeof hotspots)[number]) =>
+  [
+    h.name,
+    lived(h.items) ? `Lived here${livedYears(h.items) ? ` ${livedYears(h.items)}` : ''}` : '',
+    ...work(h.items).map((w) => [w.org, w.role, w.dates].filter(Boolean).join(', ')),
+  ]
+    .filter(Boolean)
+    .join('. ');
+---
+
+<figure class="about-map" data-about-map>
+  <div class="am-stage" style={`--ar:${W}/${H}`}>
+    <svg class="am-svg" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id="am-glow">
+          <stop offset="0" stop-color="currentColor" stop-opacity="0.55"></stop>
+          <stop offset="0.35" stop-color="currentColor" stop-opacity="0.22"></stop>
+          <stop offset="1" stop-color="currentColor" stop-opacity="0"></stop>
+        </radialGradient>
+      </defs>
+      <path class="am-land" d={map.land} />
+      <path class="am-visited" d={map.visited} />
+      <g class="am-glows">
+        {
+          hotspots
+            .filter((h) => lived(h.items))
+            .map((h, k) => (
+              <circle
+                class="am-glow"
+                data-glow={h.id}
+                cx={h.x}
+                cy={h.y}
+                r={h.r}
+                fill="url(#am-glow)"
+                style={`animation-delay:${(-k * 1.37).toFixed(2)}s`}
+              />
+            ))
+        }
+      </g>
+      {hotspots.map((h) => <circle class="am-core" cx={h.x} cy={h.y} r={lived(h.items) ? 2.6 : 1.8} />)}
+    </svg>
+
+    {
+      hotspots.map((h) => (
+        <button
+          type="button"
+          class="am-spot"
+          style={`left:${pct(h.x, W)};top:${pct(h.y, H)}`}
+          data-tip={h.x < W * 0.2 ? 'start' : h.x > W * 0.8 ? 'end' : undefined}
+          data-spot={h.id}
+          aria-expanded="false"
+          aria-label={describe(h)}
+        >
+          <span class="am-tip" aria-hidden="true">
+            <span class="am-name">{h.name}</span>
+            {lived(h.items) && <span class="am-lived">Lived here{livedYears(h.items) && ` · ${livedYears(h.items)}`}</span>}
+            {work(h.items).map((w) => (
+              <span class="am-work">
+                <span class="am-org">{w.org}</span>
+                {(w.role || w.dates) && <span class="am-meta">{[w.role, w.dates].filter(Boolean).join(' · ')}</span>}
+              </span>
+            ))}
+          </span>
+        </button>
+      ))
+    }
+  </div>
+  <figcaption class="am-legend">
+    <span><i class="am-key am-key-lived" aria-hidden="true"></i>Lived</span>
+    <span><i class="am-key" aria-hidden="true"></i>Worked or studied</span>
+  </figcaption>
+</figure>
+
+<script>
+  // Touch has no hover: a tap opens a spot's tooltip, another tap (or a tap elsewhere, or Esc) closes it.
+  const root = document.querySelector<HTMLElement>('[data-about-map]');
+  if (root) {
+    const spots = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-spot]'));
+    const glow = (id: string | undefined) => root.querySelector(`[data-glow="${id}"]`);
+    const close = (except?: HTMLButtonElement) => {
+      for (const s of spots)
+        if (s !== except && s.getAttribute('aria-expanded') === 'true') {
+          s.setAttribute('aria-expanded', 'false');
+          glow(s.dataset.spot)?.classList.remove('is-active');
+        }
+    };
+    for (const s of spots) {
+      s.addEventListener('click', () => {
+        const open = s.getAttribute('aria-expanded') !== 'true';
+        close(s);
+        s.setAttribute('aria-expanded', String(open));
+        glow(s.dataset.spot)?.classList.toggle('is-active', open);
+      });
+      const on = () => glow(s.dataset.spot)?.classList.add('is-hover');
+      const off = () => glow(s.dataset.spot)?.classList.remove('is-hover');
+      s.addEventListener('pointerenter', on);
+      s.addEventListener('pointerleave', off);
+      s.addEventListener('focus', on);
+      s.addEventListener('blur', off);
+    }
+    document.addEventListener('click', (e) => {
+      if (!(e.target as Element).closest('[data-spot]')) close();
+    });
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') close();
+    });
+  }
+</script>
+
+<style>
+  .about-map {
+    margin: 0;
+    width: 100%;
+    max-width: 1180px;
+    color: var(--text);
+    overflow-x: clip; /* a glow or tooltip at the edge never widens the page */
+  }
+
+  .am-stage {
+    position: relative;
+    aspect-ratio: var(--ar);
+  }
+
+  .am-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .am-land,
+  .am-visited {
+    fill: none;
+    stroke: var(--text);
+    stroke-linecap: round;
+  }
+
+  .am-land {
+    stroke-opacity: 0.18;
+    stroke-width: 2.1;
+  }
+
+  .am-visited {
+    stroke-opacity: 0.45;
+    stroke-width: 2.5;
+  }
+
+  .am-glows {
+    mix-blend-mode: screen;
+  }
+
+  .am-glow {
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0.85;
+    animation: am-breathe 6s ease-in-out infinite;
+    transition: opacity var(--t-nav, 0.3s) ease-out;
+  }
+
+  .am-glow.is-hover,
+  .am-glow.is-active {
+    opacity: 1;
+    animation-play-state: paused;
+  }
+
+  @keyframes am-breathe {
+    0%,
+    100% {
+      transform: scale(0.94);
+      opacity: 0.75;
+    }
+    50% {
+      transform: scale(1.06);
+      opacity: 0.95;
+    }
+  }
+
+  .am-core {
+    fill: var(--text);
+  }
+
+  /* Hit targets over the SVG, positioned in % of the stage. */
+  .am-spot {
+    position: absolute;
+    width: 32px;
+    height: 32px;
+    margin: -16px 0 0 -16px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .am-spot:focus-visible {
+    outline-offset: 0;
+  }
+
+  .am-tip {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    bottom: calc(100% + 2px);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: max-content;
+    max-width: min(280px, 70vw);
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.35;
+    text-align: left;
+    color: var(--text);
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    border: 1px solid var(--line);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 3px);
+    transition:
+      opacity var(--t-fast, 0.15s) ease-out,
+      transform var(--t-fast, 0.15s) ease-out;
+  }
+
+  .am-name {
+    font-weight: 600;
+  }
+
+  .am-lived,
+  .am-meta {
+    color: var(--text-muted);
+  }
+
+  .am-work {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .am-spot:focus-visible .am-tip,
+  .am-spot[aria-expanded='true'] .am-tip {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  @media (hover: hover) {
+    .am-spot:hover .am-tip {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  }
+
+  /* Near the edges the tooltip grows inward instead of past the edge. */
+  .am-spot[data-tip='start'] .am-tip {
+    left: 0;
+  }
+
+  .am-spot[data-tip='end'] .am-tip {
+    left: auto;
+    right: 0;
+  }
+
+  .am-spot[data-tip] .am-tip {
+    transform: translateY(3px);
+  }
+
+  .am-spot[data-tip]:focus-visible .am-tip,
+  .am-spot[data-tip][aria-expanded='true'] .am-tip {
+    transform: none;
+  }
+
+  @media (hover: hover) {
+    .am-spot[data-tip]:hover .am-tip {
+      transform: none;
+    }
+  }
+
+  .am-legend {
+    display: flex;
+    gap: 20px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .am-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .am-key {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--text);
+  }
+
+  .am-key-lived {
+    width: 7px;
+    height: 7px;
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--text) 18%, transparent);
+  }
+
+  @media (max-width: 760px) {
+    .am-land {
+      stroke-width: 2.6;
+    }
+
+    .am-visited {
+      stroke-width: 3;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .am-glow {
+      animation: none;
+    }
+  }
+</style>

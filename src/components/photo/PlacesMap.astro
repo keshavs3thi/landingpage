@@ -18,7 +18,7 @@ const { width: W, height: H, hotspots } = map;
 const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const thumbs = await Promise.all(
-  hotspots.map((h) => Promise.all(h.indexes.map((i) => thumb(photos[i]).then((t) => ({ i, p: photos[i], t }))))),
+  hotspots.map((h) => Promise.all(h.items.map((i) => thumb(photos[i]).then((t) => ({ i, p: photos[i], t }))))),
 );
 const summary = hotspots.length
   ? `Photographs from ${plural(map.places, 'place')} in ${plural(map.countries, 'country', 'countries')}.`

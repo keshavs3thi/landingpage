@@ -1,12 +1,24 @@
 ---
 // TBD: About page content to be written. Stub until then (SITE.showAbout controls the nav link).
+// The map (places lived, plus resume entries) is the one finished piece.
 import Base from '../layouts/Base.astro';
+import AboutMap from '../components/AboutMap.astro';
 import { docTitle } from '../data/site';
 ---
 
 <Base title={docTitle('about')}>
-  <main class="stub">
-    <h1>About</h1>
-    <p>Coming soon.</p>
+  <main class="stub about">
+    <AboutMap />
+    <div>
+      <h1>About</h1>
+      <p>Coming soon.</p>
+    </div>
   </main>
 </Base>
+
+<style>
+  .about {
+    justify-content: space-between;
+    gap: 48px;
+  }
+</style>

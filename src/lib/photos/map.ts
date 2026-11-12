@@ -36,24 +36,36 @@ interface PlaceDef {
   country?: string; // Natural Earth country name, only when the coordinates land in the sea
 }
 
-export interface Hotspot {
+export interface Hotspot<T = number> {
   id: string;
   name: string;
   x: number; // viewBox units
   y: number;
   r: number;
   count: number;
-  indexes: number[]; // into the page's photo list (category.photos order = viewer order)
+  items: T[]; // for the photo map: indexes into the page's photo list (category.photos = viewer order)
 }
 
-export interface PlacesMap {
+export interface DotMap<T = number> {
   width: number;
   height: number;
   land: string; // SVG path data: dots in countries not visited yet
-  visited: string; // dots in countries with at least one photo
-  hotspots: Hotspot[];
+  visited: string; // dots in countries with at least one point
+  hotspots: Hotspot<T>[];
   places: number;
   countries: number;
+}
+export type PlacesMap = DotMap<number>;
+
+// One thing to put on a map. Points with the same `name` share a hotspot; so do points closer than
+// `merge` viewBox units.
+export interface MapPoint<T> {
+  name: string;
+  lat: number;
+  lng: number;
+  item: T;
+  label?: string;
+  country?: string;
 }
 
 const warn = (msg: string) => console.warn(`\x1b[33m[places map]\x1b[0m ${msg}`);
@@ -163,55 +175,56 @@ function countryOf(w: World, name: string, p: PlaceDef): string | undefined {
 
 // ---- build ------------------------------------------------------------------------------------
 
-export function buildPlacesMap(photos: Photo[]): PlacesMap {
-  const w = (worldCache ??= buildWorld());
+// A place by its photos/places.yml key (case-insensitive), or undefined.
+export function lookupPlace(name: string): (PlaceDef & { key: string }) | undefined {
   const defs = readPlaces();
+  const key = defs[name] ? name : Object.keys(defs).find((k) => k.toLowerCase() === name.toLowerCase());
+  return key ? { ...defs[key], key } : undefined;
+}
 
-  // Group the page's photos by location, keeping page order.
-  const groups = new Map<string, number[]>();
-  const unknown = new Set<string>();
-  photos.forEach((p, i) => {
-    const loc = p.info.location;
-    if (!loc) return;
-    if (!defs[loc]) return void unknown.add(loc);
-    groups.set(loc, [...(groups.get(loc) ?? []), i]);
-  });
-  for (const loc of unknown)
-    warn(`location "${loc}" has no entry in photos/places.yml; its photos are left off the map`);
+export function buildDotMap<T>(
+  points: MapPoint<T>[],
+  { merge = MERGE, radius = (n: number) => HEAT_BASE + HEAT_PER * Math.sqrt(n) } = {},
+): DotMap<T> {
+  const w = (worldCache ??= buildWorld());
+
+  // Group by name, keeping order.
+  const groups = new Map<string, MapPoint<T>[]>();
+  for (const pt of points) groups.set(pt.name, [...(groups.get(pt.name) ?? []), pt]);
 
   const visited = new Set<string>();
-  const spots: (Omit<Hotspot, 'r' | 'id'> & { names: string[] })[] = [];
-  for (const [loc, indexes] of groups) {
-    const def = defs[loc];
-    const country = countryOf(w, loc, def);
+  const spots: { names: string[]; x: number; y: number; items: T[] }[] = [];
+  for (const [name, pts] of groups) {
+    const def = pts[0];
+    const country = countryOf(w, name, def);
     if (country) visited.add(country);
     const xy = w.projection([def.lng, def.lat]);
     if (!xy) continue;
     const [x, y] = xy;
-    const near = spots.find((s) => Math.hypot(s.x - x, s.y - y) < MERGE);
-    const label = def.label ?? loc;
+    const near = spots.find((s) => Math.hypot(s.x - x, s.y - y) < merge);
+    const label = def.label ?? name;
+    const items = pts.map((p) => p.item);
     if (near) {
-      // Weighted toward the place with more photos, so the blob sits where most were taken.
-      const total = near.count + indexes.length;
-      near.x = (near.x * near.count + x * indexes.length) / total;
-      near.y = (near.y * near.count + y * indexes.length) / total;
-      near.count = total;
+      // Weighted toward the place with more points, so the blob sits where most of them are.
+      const total = near.items.length + items.length;
+      near.x = (near.x * near.items.length + x * items.length) / total;
+      near.y = (near.y * near.items.length + y * items.length) / total;
       near.names.push(label);
-      near.indexes.push(...indexes);
+      near.items.push(...items);
     } else {
-      spots.push({ name: label, names: [label], x, y, count: indexes.length, indexes: [...indexes] });
+      spots.push({ names: [label], x, y, items });
     }
   }
 
-  const hotspots: Hotspot[] = spots
+  const hotspots: Hotspot<T>[] = spots
     .map((s) => ({
       id: slug(s.names.join('-')),
       name: s.names.join(' · '),
       x: round(s.x),
       y: round(s.y),
-      r: round(HEAT_BASE + HEAT_PER * Math.sqrt(s.count)),
-      count: s.count,
-      indexes: s.indexes.sort((a, b) => a - b),
+      r: round(radius(s.items.length)),
+      count: s.items.length,
+      items: s.items,
     }))
     .sort((a, b) => a.x - b.x); // west to east: a sensible tab order
 
@@ -224,6 +237,24 @@ export function buildPlacesMap(photos: Photo[]): PlacesMap {
     places: groups.size,
     countries: visited.size,
   };
+}
+
+export function buildPlacesMap(photos: Photo[]): PlacesMap {
+  const defs = readPlaces();
+  const unknown = new Set<string>();
+  const points: MapPoint<number>[] = [];
+  photos.forEach((p, i) => {
+    const loc = p.info.location;
+    if (!loc) return;
+    const def = defs[loc];
+    if (!def) return void unknown.add(loc);
+    points.push({ name: loc, ...def, item: i });
+  });
+  for (const loc of unknown)
+    warn(`location "${loc}" has no entry in photos/places.yml; its photos are left off the map`);
+  const map = buildDotMap(points);
+  for (const h of map.hotspots) h.items.sort((a, b) => a - b); // merged places: back to page order
+  return map;
 }
 
 // For Studio's "pick on the map" fallback: the same dot world, plus the projection's parameters so the
