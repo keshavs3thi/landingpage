@@ -88,8 +88,11 @@ export async function metaData(load: LoadModule, fmt: FormatModule) {
       }
       const name = fmt.parseFilename(p.file);
       const folder = (f: Field) => (FOLDER_FIELDS.includes(f) ? str(y[f]) : undefined);
-      const film = (own.medium ?? (name.film ? 'film' : (folder('medium') ?? 'digital'))) === 'film';
-      const exif = film ? {} : await load.readExif(join(ROOT, p.key));
+      // Same rule as load.ts: scanner EXIF marks a photo as film and is never offered as a value.
+      const said = own.medium ?? (name.film ? 'film' : folder('medium'));
+      const raw = said === 'film' ? {} : await load.readExif(join(ROOT, p.key));
+      const scan = fmt.isScan(raw);
+      const exif: Record<string, any> = scan ? {} : raw;
 
       const inherit: MetaPhoto['inherit'] = {};
       const set = (f: Field, value: string | undefined, from: From) => {
@@ -97,6 +100,7 @@ export async function metaData(load: LoadModule, fmt: FormatModule) {
       };
       set('medium', name.film ? 'film' : undefined, 'filename');
       set('medium', folder('medium'), 'folder');
+      set('medium', scan ? 'film' : undefined, 'EXIF');
       set('medium', 'digital', 'automatic');
       set('film', name.film, 'filename');
       set('film', folder('film'), 'folder');

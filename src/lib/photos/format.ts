@@ -2,6 +2,11 @@
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+// Film scanners write their own make, model and scan date into the EXIF. A photo whose EXIF names one
+// is a film scan: it counts as film unless `medium` says otherwise, and its EXIF is never shown.
+const SCANNERS = /noritsu|\bsp-?[0-9]{3,4}\b|frontier|rodfs/i;
+export const isScan = (exif: { Make?: string; Model?: string }) => SCANNERS.test(`${exif.Make ?? ''} ${exif.Model ?? ''}`);
+
 export function camera(make?: string, model?: string): string | undefined {
   const mk = make?.trim();
   const md = model?.trim();

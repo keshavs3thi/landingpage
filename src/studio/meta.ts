@@ -276,7 +276,7 @@ function panelHtml() {
       one
         ? `<a href="${esc(one.url)}" target="_blank" rel="noopener">open page ↗</a>${one.hidden ? ' · hidden from the site' : ''}`
         : 'Changes apply to every selected photo.'
-    }${film ? '<br>Film photos don’t read EXIF (it’s the scanner’s): set camera, lens and date here or in the filename.' : ''}</p>
+    }${film ? '<br>Film photos ignore EXIF (it’s the scanner’s). Every field is optional; a year is enough for the date.' : ''}</p>
     ${FIELDS.map((f) => fieldHtml(photos, f)).join('')}
   </aside>`;
 }

@@ -131,15 +131,18 @@ async function loadPhoto(g: Group, file: string): Promise<Photo | undefined> {
     warn(`${key}: ignored "${name.extra.join('", "')}" in the filename (after the title: film, year, camera)`);
 
   const own = yml.photos?.[file] ?? {};
-  const film = (own.medium ?? (name.film ? 'film' : (yml.medium ?? 'digital'))) === 'film';
-  // A film photo's EXIF is the scanner's, so it isn't read at all.
-  const [exif, { width, height, color }] = await Promise.all([film ? {} : readExif(path), measure(path)]);
+  const said = own.medium ?? (name.film ? 'film' : yml.medium);
+  // A film photo's EXIF is the scanner's (camera, and the scan date), so none of it is used. Photos
+  // not marked either way are read, and count as film when the EXIF names a film scanner.
+  const [raw, { width, height, color }] = await Promise.all([said === 'film' ? {} : readExif(path), measure(path)]);
+  const scan = fmt.isScan(raw);
+  const film = (said ?? (scan ? 'film' : 'digital')) === 'film';
+  const exif: Record<string, any> = film || scan ? {} : raw;
   if (Math.max(width, height) > MAX_EDGE)
     warn(`${key}: ${width}x${height}; the long edge should be about 2400-3000px`);
 
   const pick = <K extends keyof Overrides>(k: K, fromName?: Overrides[K]) => own[k] ?? fromName ?? yml[k];
   const date = pick('date', name.year) ?? (film ? undefined : exif.DateTimeOriginal);
-  if (film && !date) warn(`${key}: film photo without a year; add one to the filename, e.g. __2024`);
 
   const info: PhotoInfo = {
     location: pick('location'),
