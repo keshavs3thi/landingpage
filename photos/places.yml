@@ -12,7 +12,7 @@
 #
 # `npm run suggest-places` prints coordinates for photos whose originals still have GPS.
 
-Mbabane, Eswatini: { lat: -26.3167, lng: 31.1333 }
+Mbabane, eSwatini: { lat: -26.3167, lng: 31.1333 }
 Eindhoven, Netherlands: { lat: 51.4408, lng: 5.4778 }
 San Ramon, CA: { lat: 37.7799, lng: -121.978 }
 San Francisco, CA: { lat: 37.7749, lng: -122.4194 }

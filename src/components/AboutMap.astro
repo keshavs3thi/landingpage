@@ -1,27 +1,38 @@
 ---
-// About page map: the same dot-matrix world as the Places photo map. Soft glows where Keshav has lived,
-// small dots where he has worked or studied. Each spot is a button whose tooltip lists what happened
-// there (hover, focus or tap); nothing navigates. Data: src/data/about-map.ts + src/data/resume.ts.
-import { buildAboutMap, type AboutItem } from '../lib/about-map';
+// About page map: a coarse version of the Places photo map's dot-matrix world. Matrix dots light up
+// around each place and fade out with distance (wider and brighter where Keshav has lived). With
+// SITE.aboutMapPlasma, src/scripts/about-plasma.ts paints those lit dots in drifting plasma colours on a
+// canvas over the SVG. Each spot is a button whose tooltip lists what happened there (hover, focus or
+// tap); nothing navigates. Data: src/data/about-map.ts + src/data/resume.ts.
+import { buildAboutMap, isLived as lived, type AboutItem } from '../lib/about-map';
+import { SITE } from '../data/site';
+import { DOTS, dotRadius } from '../data/about-map';
 
 const map = buildAboutMap();
 const { width: W, height: H, hotspots } = map;
 const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
-const lived = (items: AboutItem[]) => items.some((i) => i.kind === 'lived');
 const work = (items: AboutItem[]) => items.filter((i): i is Extract<AboutItem, { kind: 'work' }> => i.kind === 'work');
-const livedYears = (items: AboutItem[]) =>
-  items.flatMap((i) => (i.kind === 'lived' && i.years ? [i.years] : [])).join(', ');
+const notes = (items: AboutItem[]) => items.flatMap((i) => (i.kind === 'place' && i.note ? [i.note] : []));
+// A place's node: 50% bigger than the dots around it (they make room; see makeRoom in map.ts).
+const coreR = (h: (typeof hotspots)[number]) => Math.round(DOTS.node * dotRadius(h.heat) * 100) / 100;
+const plasma = SITE.aboutMapPlasma && map.heat.length > 0;
 const describe = (h: (typeof hotspots)[number]) =>
   [
     h.name,
-    lived(h.items) ? `Lived here${livedYears(h.items) ? ` ${livedYears(h.items)}` : ''}` : '',
+    ...notes(h.items),
     ...work(h.items).map((w) => [w.org, w.role, w.dates].filter(Boolean).join(', ')),
   ]
     .filter(Boolean)
     .join('. ');
 ---
 
-<figure class="about-map" data-about-map>
+<figure
+  class="about-map"
+  data-about-map
+  data-w={W}
+  data-heat={plasma ? JSON.stringify(map.heat) : undefined}
+  data-cores={plasma ? JSON.stringify(hotspots.map((h) => [h.x, h.y, coreR(h)])) : undefined}
+>
   <div class="am-stage" style={`--ar:${W}/${H}`}>
     <svg class="am-svg" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
       <defs>
@@ -33,6 +44,7 @@ const describe = (h: (typeof hotspots)[number]) =>
       </defs>
       <path class="am-land" d={map.land} />
       <path class="am-visited" d={map.visited} />
+      {map.lit.map((d, i) => d && <path class={`am-lit am-lit-${i + 1}`} d={d} />)}
       <g class="am-glows">
         {
           hotspots
@@ -50,8 +62,9 @@ const describe = (h: (typeof hotspots)[number]) =>
             ))
         }
       </g>
-      {hotspots.map((h) => <circle class="am-core" cx={h.x} cy={h.y} r={lived(h.items) ? 2.6 : 1.8} />)}
+      {hotspots.map((h) => <circle class="am-core" cx={h.x} cy={h.y} r={coreR(h)} />)}
     </svg>
+    {plasma && <canvas class="am-plasma" aria-hidden="true"></canvas>}
 
     {
       hotspots.map((h) => (
@@ -66,11 +79,11 @@ const describe = (h: (typeof hotspots)[number]) =>
         >
           <span class="am-tip" aria-hidden="true">
             <span class="am-name">{h.name}</span>
-            {lived(h.items) && <span class="am-lived">Lived here{livedYears(h.items) && ` · ${livedYears(h.items)}`}</span>}
+            {notes(h.items).map((n) => <span class="am-lived">{n}</span>)}
             {work(h.items).map((w) => (
               <span class="am-work">
                 <span class="am-org">{w.org}</span>
-                {(w.role || w.dates) && <span class="am-meta">{[w.role, w.dates].filter(Boolean).join(' · ')}</span>}
+                {w.role && <span class="am-meta">{w.role}</span>}
               </span>
             ))}
           </span>
@@ -78,13 +91,10 @@ const describe = (h: (typeof hotspots)[number]) =>
       ))
     }
   </div>
-  <figcaption class="am-legend">
-    <span><i class="am-key am-key-lived" aria-hidden="true"></i>Lived</span>
-    <span><i class="am-key" aria-hidden="true"></i>Worked or studied</span>
-  </figcaption>
 </figure>
 
 <script>
+  import { initPlasma } from '../scripts/about-plasma';
   // Touch has no hover: a tap opens a spot's tooltip, another tap (or a tap elsewhere, or Esc) closes it.
   const root = document.querySelector<HTMLElement>('[data-about-map]');
   if (root) {
@@ -117,6 +127,7 @@ const describe = (h: (typeof hotspots)[number]) =>
     root.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') close();
     });
+    if (root.dataset.heat) initPlasma(root);
   }
 </script>
 
@@ -124,7 +135,6 @@ const describe = (h: (typeof hotspots)[number]) =>
   .about-map {
     margin: 0;
     width: 100%;
-    max-width: 1180px;
     color: var(--text);
     overflow-x: clip; /* a glow or tooltip at the edge never widens the page */
   }
@@ -141,21 +151,45 @@ const describe = (h: (typeof hotspots)[number]) =>
     overflow: visible;
   }
 
+  /* Big round dots on a coarse grid (13 units apart): an overstated dot matrix. */
   .am-land,
-  .am-visited {
+  .am-visited,
+  .am-lit {
     fill: none;
     stroke: var(--text);
     stroke-linecap: round;
+    stroke-width: 5.6;
   }
 
   .am-land {
-    stroke-opacity: 0.18;
-    stroke-width: 2.1;
+    stroke-opacity: 0.17;
   }
 
   .am-visited {
-    stroke-opacity: 0.45;
-    stroke-width: 2.5;
+    stroke-opacity: 0.32;
+  }
+
+  /* Lit by a nearby place, faintest (1) to brightest (5). */
+  .am-lit-1 { stroke-opacity: 0.4; }
+  .am-lit-2 { stroke-opacity: 0.5; stroke-width: 6.1; }
+  .am-lit-3 { stroke-opacity: 0.66; stroke-width: 6.5; }
+  .am-lit-4 { stroke-opacity: 0.82; stroke-width: 7; }
+  .am-lit-5 { stroke-opacity: 1; stroke-width: 7.5; }
+
+  /* Plasma on: the canvas repaints the lit dots (and the place cores) in colour, so the grey lit
+     dots and white glows underneath step aside. */
+  .am-plasma {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .is-plasma .am-lit,
+  .is-plasma .am-glows,
+  .is-plasma .am-core {
+    display: none;
   }
 
   .am-glows {
@@ -236,11 +270,17 @@ const describe = (h: (typeof hotspots)[number]) =>
       transform var(--t-fast, 0.15s) ease-out;
   }
 
+  /* Place name and tagline lead; the resume entries under them stay small. */
   .am-name {
+    font-size: 15px;
     font-weight: 600;
   }
 
-  .am-lived,
+  .am-lived {
+    margin: -5px 0 4px;
+    font-size: 14px;
+  }
+
   .am-meta {
     color: var(--text-muted);
   }
@@ -285,43 +325,6 @@ const describe = (h: (typeof hotspots)[number]) =>
   @media (hover: hover) {
     .am-spot[data-tip]:hover .am-tip {
       transform: none;
-    }
-  }
-
-  .am-legend {
-    display: flex;
-    gap: 20px;
-    margin-top: 12px;
-    font-size: 12px;
-    color: var(--text-muted);
-  }
-
-  .am-legend span {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .am-key {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--text);
-  }
-
-  .am-key-lived {
-    width: 7px;
-    height: 7px;
-    box-shadow: 0 0 0 5px color-mix(in srgb, var(--text) 18%, transparent);
-  }
-
-  @media (max-width: 760px) {
-    .am-land {
-      stroke-width: 2.6;
-    }
-
-    .am-visited {
-      stroke-width: 3;
     }
   }
 

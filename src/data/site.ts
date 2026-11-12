@@ -24,6 +24,9 @@ export const SITE = {
   // Places photography page: which view shows first, 'grid' or 'map'. TBD: decide the default.
   placesDefaultView: 'grid' as 'grid' | 'map',
 
+  // About map: animated plasma colour in the heat around each place. Experiment: false = grey halo only.
+  aboutMapPlasma: true,
+
   baseBg: '#141414', // dark stage; hover shifts to a deep tint of each accent
 } as const;
 

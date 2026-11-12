@@ -43,6 +43,7 @@ export interface Hotspot<T = number> {
   y: number;
   r: number;
   count: number;
+  heat: number; // peak light (the `field` option at distance 0; 1 by default)
   items: T[]; // for the photo map: indexes into the page's photo list (category.photos = viewer order)
 }
 
@@ -51,6 +52,8 @@ export interface DotMap<T = number> {
   height: number;
   land: string; // SVG path data: dots in countries not visited yet
   visited: string; // dots in countries with at least one point
+  lit: string[]; // dots lit by a nearby hotspot, faintest level first (only with the `field` option)
+  heat: [x: number, y: number, light: number, spot: number][]; // the same lit dots, unbinned; spot = index into hotspots
   hotspots: Hotspot<T>[];
   places: number;
   countries: number;
@@ -81,9 +84,14 @@ interface World {
   dots: { x: number; y: number; country: string }[];
 }
 
-let worldCache: World | undefined;
+// One dot world per spacing: the photo map uses the fine default, the About map a coarser one.
+const worlds = new Map<number, World>();
+const worldFor = (step = STEP) => {
+  if (!worlds.has(step)) worlds.set(step, buildWorld(step));
+  return worlds.get(step)!;
+};
 
-function buildWorld(): World {
+function buildWorld(step: number): World {
   const topo = world as any;
   const all = (feature(topo, topo.objects.countries) as unknown as FeatureCollection<Geometry, { name: string }>)
     .features as Country[];
@@ -106,8 +114,8 @@ function buildWorld(): World {
 
   const dots: World['dots'] = [];
   let row = 0;
-  for (let y = STEP / 2; y < height; y += STEP * 0.866, row++) {
-    for (let x = (row % 2 ? STEP : STEP / 2); x < MAP_W; x += STEP) {
+  for (let y = step / 2; y < height; y += step * 0.866, row++) {
+    for (let x = (row % 2 ? step : step / 2); x < MAP_W; x += step) {
       const ll = projection.invert!([x, y]);
       if (!ll || !Number.isFinite(ll[0])) continue;
       const [lng, lat] = ll;
@@ -182,11 +190,33 @@ export function lookupPlace(name: string): (PlaceDef & { key: string }) | undefi
   return key ? { ...defs[key], key } : undefined;
 }
 
-export function buildDotMap<T>(
-  points: MapPoint<T>[],
-  { merge = MERGE, radius = (n: number) => HEAT_BASE + HEAT_PER * Math.sqrt(n) } = {},
-): DotMap<T> {
-  const w = (worldCache ??= buildWorld());
+export interface DotMapOptions<T> {
+  step?: number; // dot spacing in viewBox units
+  merge?: number; // hotspots closer than this share one
+  radius?: (items: T[]) => number; // heat glow radius
+  // Heat field: a dot's light (0..1; 0 = unlit) from a hotspot at `distance`. Dots farther than
+  // `reach` are skipped. Each dot takes the strongest light of any hotspot.
+  field?: (items: T[], distance: number) => number;
+  reach?: (items: T[]) => number;
+  // Draw each hotspot as its own, bigger node: the matrix dot under it is dropped and neighbours
+  // closer than this are nudged outward to this distance, so nothing overlaps the node.
+  node?: (items: T[]) => number;
+  snap?: boolean; // move each hotspot onto its nearest matrix dot
+}
+
+const HALO_LEVELS = 5;
+
+export function buildDotMap<T>(points: MapPoint<T>[], opts: DotMapOptions<T> = {}): DotMap<T> {
+  const {
+    step = STEP,
+    merge = MERGE,
+    radius = (items: T[]) => HEAT_BASE + HEAT_PER * Math.sqrt(items.length),
+    field,
+    reach = () => Infinity,
+    node,
+    snap = false,
+  } = opts;
+  const w = worldFor(step);
 
   // Group by name, keeping order.
   const groups = new Map<string, MapPoint<T>[]>();
@@ -216,27 +246,80 @@ export function buildDotMap<T>(
     }
   }
 
+  if (snap)
+    for (const s of spots) {
+      let best: { x: number; y: number } | undefined;
+      let bd = Infinity;
+      for (const d of w.dots) {
+        const dd = Math.hypot(d.x - s.x, d.y - s.y);
+        if (dd < bd) [best, bd] = [d, dd];
+      }
+      if (best && bd < step * 1.5) [s.x, s.y] = [best.x, best.y];
+    }
+
   const hotspots: Hotspot<T>[] = spots
     .map((s) => ({
       id: slug(s.names.join('-')),
       name: s.names.join(' · '),
       x: round(s.x),
       y: round(s.y),
-      r: round(radius(s.items.length)),
+      r: round(radius(s.items)),
       count: s.items.length,
+      heat: field ? field(s.items, 0) : 1,
       items: s.items,
     }))
     .sort((a, b) => a.x - b.x); // west to east: a sensible tab order
 
+  // Heat: each matrix dot takes the strongest light of any hotspot near it (the `field` option),
+  // then binned into a few levels (one SVG path each) for the no-JS look.
+  const lit: { x: number; y: number }[][] = Array.from({ length: HALO_LEVELS }, () => []);
+  const unlit: World['dots'] = [];
+  const heat: DotMap<T>['heat'] = [];
+  const dots = node ? makeRoom(w.dots, hotspots, node) : w.dots;
+  for (const d of dots) {
+    let light = 0;
+    let spot = -1;
+    if (field)
+      hotspots.forEach((h, k) => {
+        const dist = Math.hypot(d.x - h.x, d.y - h.y);
+        const v = dist < reach(h.items) ? field(h.items, dist) : 0;
+        if (v > light) [light, spot] = [v, k];
+      });
+    const level = Math.ceil(light * HALO_LEVELS) - 1;
+    if (level >= 0) {
+      lit[level].push(d);
+      heat.push([d.x, d.y, Math.round(light * 1000) / 1000, spot]);
+    } else unlit.push(d);
+  }
+
   return {
     width: MAP_W,
     height: w.height,
-    land: dotPath(w.dots.filter((d) => !visited.has(d.country))),
-    visited: dotPath(w.dots.filter((d) => visited.has(d.country))),
+    land: dotPath(unlit.filter((d) => !visited.has(d.country))),
+    visited: dotPath(unlit.filter((d) => visited.has(d.country))),
+    lit: lit.map(dotPath),
+    heat,
     hotspots,
     places: groups.size,
     countries: visited.size,
   };
+}
+
+// Drop the matrix dot under each node and push nearer neighbours out to the node's clearance.
+function makeRoom<T>(dots: World['dots'], nodes: Hotspot<T>[], clear: (items: T[]) => number): World['dots'] {
+  const out: World['dots'] = [];
+  for (const d of dots) {
+    let { x, y } = d;
+    let drop = false;
+    for (const n of nodes) {
+      const dist = Math.hypot(x - n.x, y - n.y);
+      const min = clear(n.items);
+      if (dist < 0.5) drop = true;
+      else if (dist < min) [x, y] = [n.x + ((x - n.x) / dist) * min, n.y + ((y - n.y) / dist) * min];
+    }
+    if (!drop) out.push({ ...d, x: round(x), y: round(y) });
+  }
+  return out;
 }
 
 export function buildPlacesMap(photos: Photo[]): PlacesMap {
@@ -260,7 +343,7 @@ export function buildPlacesMap(photos: Photo[]): PlacesMap {
 // For Studio's "pick on the map" fallback: the same dot world, plus the projection's parameters so the
 // browser can turn a click back into lat/lng (geoNaturalEarth1().scale(s).translate(t).invert).
 export function studioWorld() {
-  const w = (worldCache ??= buildWorld());
+  const w = worldFor();
   return {
     width: MAP_W,
     height: w.height,

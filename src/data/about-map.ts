@@ -1,19 +1,33 @@
-// The About page map: places Keshav has lived, plus every resume entry that has a location.
+// The About page map: places Keshav has spent time, plus every resume entry that has a location.
 // Places are photos/places.yml keys (case-insensitive) or carry their own lat/lng.
 // Experiences come straight from src/data/resume.ts, so the map follows the resume.
+//
+// `years` drives the heatmap (src/lib/about-map.ts): the longer the stay, the bigger the patch and the
+// hotter its centre. Both are mostly fixed, with time deciding the last 25%, so short stays stay visible.
+// `note` is the place's tooltip line.
 
-export interface LivedPlace {
+// Dot sizes, in viewBox units, shared by the build (spacing around nodes) and the canvas renderer.
+export const DOTS = {
+  r: 2.8, // a matrix dot's radius
+  rHot: 0.95, // extra radius at full heat
+  node: 1.5, // a place's white node, relative to the dots around it
+  gap: 1.2, // minimum clear space between a node and its neighbours
+};
+export const dotRadius = (light: number) => DOTS.r + DOTS.rHot * light;
+
+export interface Place {
   place: string; // places.yml key, or a display name when lat/lng are given here
+  years: number; // time spent there
+  note?: string; // e.g. "I grew up here"
   lat?: number;
   lng?: number;
-  years?: string; // TBD: e.g. "2019–2023"; left blank until supplied
 }
 
-export const LIVED: LivedPlace[] = [
-  { place: 'SF Bay Area', lat: 37.6, lng: -122.0 },
-  { place: 'Atlanta, GA' },
-  { place: 'Eindhoven, Netherlands' },
-  { place: 'Stuttgart, Germany' },
-  { place: 'Mbabane, Eswatini' },
-  { place: 'New Delhi, India' },
+export const PLACES: Place[] = [
+  { place: 'SF Bay Area', years: 4, note: 'I’ve lived and worked here', lat: 37.6, lng: -122.0 },
+  { place: 'Atlanta, GA', years: 2, note: 'I’ve studied here' },
+  { place: 'Eindhoven, Netherlands', years: 0.5, note: 'I’ve studied here' },
+  { place: 'Stuttgart, Germany', years: 6 / 52, note: 'I’ve worked here' },
+  { place: 'Mbabane, eSwatini', years: 2, note: 'I went to school here' },
+  { place: 'New Delhi, India', years: 5, note: 'I grew up here' },
 ];

@@ -2,14 +2,14 @@
 # Edited by Studio (npm run studio → Metadata); safe to edit by hand.
 
 photos:
-  3.JPG: { medium: digital, location: "Mbabane, Eswatini" }
-  4.JPG: { medium: digital, location: "Mbabane, Eswatini" }
-  5.JPG: { medium: digital, location: "Mbabane, Eswatini" }
-  6.JPG: { medium: digital, location: "Mbabane, Eswatini" }
-  7.JPG: { medium: digital, location: "Mbabane, Eswatini" }
-  8.JPG: { medium: digital, location: "Mbabane, Eswatini" }
-  9.JPG: { medium: digital, location: "Mbabane, Eswatini" }
-  10.JPG: { medium: digital, location: "Mbabane, Eswatini" }
+  3.JPG: { medium: digital, location: "Mbabane, eSwatini" }
+  4.JPG: { medium: digital, location: "Mbabane, eSwatini" }
+  5.JPG: { medium: digital, location: "Mbabane, eSwatini" }
+  6.JPG: { medium: digital, location: "Mbabane, eSwatini" }
+  7.JPG: { medium: digital, location: "Mbabane, eSwatini" }
+  8.JPG: { medium: digital, location: "Mbabane, eSwatini" }
+  9.JPG: { medium: digital, location: "Mbabane, eSwatini" }
+  10.JPG: { medium: digital, location: "Mbabane, eSwatini" }
   2.JPG: { location: "Atlanta, GA" }
   KESH0964.JPG: { location: "Atlanta, GA" }
   KESH6337.JPG: { location: "Atlanta, GA" }
