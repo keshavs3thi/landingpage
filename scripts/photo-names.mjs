@@ -32,7 +32,7 @@ for (const cat of CATEGORIES) {
         n.year && `year: ${n.year}`,
         n.camera && `camera: ${n.camera}`,
       ].filter(Boolean);
-      const url = `/photography/${cat}/${n.slug}/`;
+      const url = `/photo/${cat}/${n.slug}/`;
       const notes = [
         n.film && !n.year && 'film without a year',
         n.extra.length && `ignored: ${n.extra.join(', ')}`,

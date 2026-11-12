@@ -32,7 +32,7 @@ Overall: tilted objects, mixed depth, soft shadows, some cropping at the viewpor
 
 | # | Object | Represents | Links to | Status |
 |---|--------|------------|----------|--------|
-| 1 | Camera | Photography portfolio | `/photography/`: a grid page of photos with a **category sidebar** (page not built yet; for now link to a stub or treat as `soon`) | `soon` |
+| 1 | Camera | Photography portfolio | `/photo/`: a grid page of photos with a **category sidebar** (page not built yet; for now link to a stub or treat as `soon`) | `soon` |
 | 2 | Laptop (screen shows the UX project) | UX project; later links to a grid of all UX projects | process book PDF page | `soon` |
 | 3 | Physical model A | **TBD name** | process book PDF page | `soon` |
 | 4 | Physical model B | **TBD name** | process book PDF page | `soon` |
@@ -158,7 +158,7 @@ All objects are delivered as **transparent WebP (with PNG fallback if needed)**:
 
 ## 12. Open items (TBD, do not guess)
 
-- Photography grid page (`/photography/`): not built yet; link to a stub or treat as `soon`. Design (sidebar categories) is a later phase.
+- Photography grid page (`/photo/`): not built yet; link to a stub or treat as `soon`. Design (sidebar categories) is a later phase.
 - Names, one-liners, and accent colors for the three physical models
 - Laptop project name and one-liner
 - Resume PDF (`/resume.pdf`)

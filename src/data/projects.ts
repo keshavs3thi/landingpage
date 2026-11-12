@@ -31,15 +31,15 @@ export interface Project {
 export const PROJECTS: Project[] = [
   {
     id: 'camera',
-    title: 'Photography',
-    fallbackTitle: 'Photography',
+    title: 'Photo',
+    fallbackTitle: 'Photo',
     oneLiner: 'TBD',
     type: 'photography',
     image: '/renders/camera.webp',
     width: 1500,
     height: 1342,
     alt: 'Black and silver Fujifilm X-T3 mirrorless camera with an 18-55mm lens, seen from the front at a three-quarter angle',
-    href: '/photography/people/',
+    href: '/photo/people/',
     status: 'live',
     accent: '#17B8B0', // teal: furthest hue from the other accents
     layout: {

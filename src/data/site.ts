@@ -7,7 +7,7 @@ export const SITE = {
   email: 'ksethi38@gatech.edu',
   resumeHref: '/resume.pdf', // public/resume.pdf; /resume/ mirrors it and offers it as a download
 
-  title: 'Keshav Sethi',
+  title: 'keshav sethi', // home tab; other pages use docTitle() below
   description:
     'Keshav Sethi, designer splitting time between Atlanta and the SF Bay Area. Selected work and photography.',
   ogImage: '/og.png', // TBD: placeholder until final renders; replace with a hero screenshot
@@ -26,3 +26,7 @@ export const SITE = {
 
   baseBg: '#141414', // dark stage; hover shifts to a deep tint of each accent
 } as const;
+
+// Browser tab titles: lowercase, most specific first, slash-separated: "cars / photo / keshav sethi".
+export const docTitle = (...parts: (string | undefined)[]) =>
+  [...parts, SITE.name].filter(Boolean).join(' / ').toLowerCase();

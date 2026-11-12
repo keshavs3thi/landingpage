@@ -1,5 +1,5 @@
 // Build-time: turn photos into viewer entries (image sets + display-ready info).
-import { SITE } from '../../data/site';
+import { SITE, docTitle } from '../../data/site';
 import { withBase } from '../url';
 import { viewerSet } from './images';
 import type { ViewerEntry } from './render';
@@ -17,16 +17,14 @@ const LABELS: [keyof PhotoInfo, string][] = [
   ['date', 'Date'],
 ];
 
-const where = (p: Photo) => [p.info.location, p.year].filter(Boolean).join(', ');
 
-// "Morning Tide — Savannah, GA, 2025 — Keshav Sethi" (location and year only when known)
-export const pageTitle = (p: Photo) =>
-  [p.title ?? p.projectTitle ?? 'Photograph', where(p) || p.categoryTitle, SITE.name].join(' — ');
+// "morning tide / places / photo / keshav sethi" (the title or project, when there is one)
+export const pageTitle = (p: Photo) => docTitle(p.title ?? p.projectTitle, p.categoryTitle, 'photo');
 
 export const pageDescription = (p: Photo) =>
   `${[p.title ?? p.projectTitle ?? 'Photograph', p.info.location, p.year].filter(Boolean).join(', ')}. Photograph by ${SITE.name}.`;
 
-export const categoryTitle = (c: Category) => `${c.title} — Photography — ${SITE.name}`;
+export const categoryTitle = (c: Category) => docTitle(c.title, 'photo');
 
 // A category page's sections, in the same order as category.photos: loose photos, then projects.
 export const sectionsOf = (c: Category): { photos: Photo[]; layout: GridLayout; project?: Project }[] => [

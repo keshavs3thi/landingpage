@@ -1,4 +1,4 @@
-// sitemap.xml: landing, stub pages, and every photography list and photo URL.
+// sitemap.xml: landing, stub pages, and every photo list and photo URL.
 import type { APIRoute } from 'astro';
 import { SITE } from '../data/site';
 import { loadPhotos } from '../lib/photos/load';

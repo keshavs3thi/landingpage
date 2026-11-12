@@ -69,7 +69,7 @@ photos:
   },
 ];
 
-const SELECTED = `# Curated set for /photography/, in display order. Paths are relative to photos/.
+const SELECTED = `# Curated set for /photo/, in display order. Paths are relative to photos/.
 - 2025/sample-a/02-photo-02.jpg
 - 2024/sample-c/07-photo-07.jpg
 - 2025/sample-b/01-photo-01.jpg

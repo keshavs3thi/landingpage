@@ -2,7 +2,7 @@
 // Resume: the PDF's layout and content restyled in the site theme, with the PDF one click away at the top.
 import Base from '../layouts/Base.astro';
 import '../styles/resume.css';
-import { SITE } from '../data/site';
+import { SITE, docTitle } from '../data/site';
 import { RESUME } from '../data/resume';
 import { hasResumePdf, logoSrc } from '../lib/resume';
 import { withBase } from '../lib/url';
@@ -18,7 +18,7 @@ const sections = RESUME.sections.map((s) => {
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 ---
 
-<Base title={`Resume — ${SITE.name}`} description={`Resume of ${SITE.name}, industrial designer.`}>
+<Base title={docTitle('resume')} description={`Resume of ${SITE.name}, industrial designer.`}>
   <main class="resume">
     <header class="resume-head">
       <h1>{RESUME.name}</h1>

@@ -98,9 +98,9 @@ const metrics = (n: Cols) => {
 };
 const thumb = (p: P) => `/__studio/thumb?k=${encodeURIComponent(p.key)}`;
 const pageUrl = (key: string) => {
-  if (isFeatured(key)) return '/photography/';
+  if (isFeatured(key)) return '/photo/';
   const [cat, proj] = key.split('/');
-  return proj ? `/photography/${cat}/#${proj}` : `/photography/${cat}/`;
+  return proj ? `/photo/${cat}/#${proj}` : `/photo/${cat}/`;
 };
 // The grids a photo in `key` can move to: the other grids of its category.
 const siblings = (key: string) => {

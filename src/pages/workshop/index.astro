@@ -4,7 +4,7 @@
 import Base from '../../layouts/Base.astro';
 import WorkshopHero from '../../components/WorkshopHero.astro';
 import '../../styles/workshop.css';
-import { SITE } from '../../data/site';
+import { SITE, docTitle } from '../../data/site';
 import { withBase } from '../../lib/url';
 import { getWorkshop } from '../../lib/workshop';
 
@@ -12,7 +12,7 @@ const items = await getWorkshop();
 ---
 
 <Base
-  title={`Workshop — ${SITE.name}`}
+  title={docTitle('workshop')}
   description={`Smaller projects and experiments by ${SITE.name}.`}
   noindex={!SITE.showWorkshop}
 >

@@ -223,7 +223,7 @@ async function loadProject(category: CategoryRef, slug: string): Promise<RawProj
 
 async function loadCategory(slug: string, title: string): Promise<RawCategory> {
   const dir = join(ROOT, slug);
-  const category = { slug, title, url: `/photography/${slug}/` };
+  const category = { slug, title, url: `/photo/${slug}/` };
   const sub = list(dir).filter((p) => !p.startsWith('.') && isDir(join(dir, p)));
   // Empty projects are kept here (the arranger shows them); the site leaves them out.
   const projects = (await Promise.all(sub.map((s) => loadProject(category, s))))
@@ -238,7 +238,7 @@ async function loadCategory(slug: string, title: string): Promise<RawCategory> {
     ymlName: 'category.yml',
   });
 
-  // Every photo in a category, in a project or not, gets /photography/<category>/<slug>/.
+  // Every photo in a category, in a project or not, gets /photo/<category>/<slug>/.
   const seen = new Map<string, string>();
   for (const p of [...loose, ...projects.flatMap((p) => p.photos)]) {
     const prev = seen.get(p.slug);

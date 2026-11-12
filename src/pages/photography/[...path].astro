@@ -1,0 +1,19 @@
+---
+// The photo pages moved from /photography/ to /photo/. Every old URL (index, category, photo) gets a
+// static redirect page so links already shared keep working. Not in the sitemap.
+import type { GetStaticPaths } from 'astro';
+import { loadPhotos } from '../../lib/photos/load';
+import { withBase } from '../../lib/url';
+
+export const getStaticPaths = (async () => {
+  const { categories } = await loadPhotos();
+  const strip = (url: string) => url.replace(/^\/photo\//, '').replace(/\/$/, '');
+  return [
+    { params: { path: undefined } },
+    ...categories.flatMap((c) => [c.url, ...c.photos.map((p) => p.url)]).map((u) => ({ params: { path: strip(u) } })),
+  ];
+}) satisfies GetStaticPaths;
+
+const { path } = Astro.params;
+return Astro.redirect(withBase(path ? `/photo/${path}/` : '/photo/people/'), 301);
+---

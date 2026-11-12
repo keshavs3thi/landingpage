@@ -25,8 +25,8 @@ export interface Photo {
   projectSlug?: string;
   projectTitle?: string;
   projectDescription?: string;
-  url: string; // site path without base: /photography/people/anele/
-  projectUrl?: string; // section anchor on the category page: /photography/people/#weddings
+  url: string; // site path without base: /photo/people/anele/
+  projectUrl?: string; // section anchor on the category page: /photo/people/#weddings
   image: ImageMetadata; // never read `.src` directly: that would ship the original
   width: number;
   height: number;

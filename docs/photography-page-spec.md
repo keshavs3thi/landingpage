@@ -18,9 +18,9 @@ https://sambitbiswas.com/photo : **layout inspiration only.** Take: a fixed left
 
 | Route | Shows |
 |-------|-------|
-| `/photography/` | **Featured:** a curated set (the default landing view). About 4 photos at launch. |
-| `/photography/<category>/` | One of **People, Places, Cars**: its loose photos, then a section per project (anchor `#<project>`). |
-| `/photography/<category>/<photo>/` | Same page as its category, with the viewer **open on that photo**. This is the shareable link. |
+| `/photo/` | **Featured:** a curated set (the default landing view). About 4 photos at launch. |
+| `/photo/<category>/` | One of **People, Places, Cars**: its loose photos, then a section per project (anchor `#<project>`). |
+| `/photo/<category>/<photo>/` | Same page as its category, with the viewer **open on that photo**. This is the shareable link. |
 
 - The three categories are fixed, in that order. Projects are optional subdivisions of a category (e.g. a commission) and have no page of their own.
 - Expect roughly 4 photos in Featured at launch and up to about 20 per project, but design for 1-40 per project without breaking.
@@ -31,7 +31,7 @@ https://sambitbiswas.com/photo : **layout inspiration only.** Take: a fixed left
 Fixed on the left on desktop (about 220-260px wide). **Only** this, with no bio, no info text:
 
 1. **Back**: a link to the landing page (`/`).
-2. **Featured**: link to `/photography/`.
+2. **Featured**: link to `/photo/`.
 3. **People, Places, Cars**, always listed (an empty one shows "No photos yet"). A category with projects is expandable to reveal them, linking to the project's section on the category page. The current category is expanded and shown as active; others are collapsed. Expand/collapse is instant or at most 150ms.
 
 Active state: full-brightness text versus muted text for inactive items. No accent color needed. Projects come from the folder structure: adding a project folder adds a nav item automatically. A project with zero photos is hidden from the nav.
@@ -115,7 +115,7 @@ photos/
 - **Film photos ignore EXIF entirely** (it's the scanner's): camera, lens, exposure and date come only from the filename or yml. A film photo without a year gets a build warning. Digital photos show the EXIF date.
 - Stock names are cased from a small table (`tri-x-400` → Tri-X 400, `cinestill-800t` → CineStill 800T); others are guessed (`portra-400` → Portra 400, `hp5` → HP5). Anything unusual can be set in Studio's Metadata section (or by hand in yml).
 - Camera, phone and scanner default names (`KESH…`, `IMAG…`, `R1-…`, `scan-…`, all digits) have no title; the viewer shows the project title or "Photograph".
-- The URL is `/photography/<category>/<title-slug>/` (`kesh1234` for untitled names).
+- The URL is `/photo/<category>/<title-slug>/` (`kesh1234` for untitled names).
 - `npm run photo-names` prints what every file will read as (title, film, year, camera, URL) and flags problems, to check renames without a full build.
 
 `project.yml` (and `category.yml`, minus title/order/description):
@@ -206,13 +206,13 @@ Build with generated **placeholder photos** before real ones exist: a script tha
 
 ## 14. Relationship to the landing page
 
-- The camera object on the landing page links to `/photography/`. Flip its `status` from `soon` to `live` when this page ships.
+- The camera object on the landing page links to `/photo/`. Flip its `status` from `soon` to `live` when this page ships.
 - The camera's hover accent color applies only on the landing page. This page stays monochrome.
 - Shared: palette tokens, typeface, Astro project, build and deploy workflow.
 
 ## 15. Acceptance checklist
 
-- [ ] `/photography/` shows the Featured grid exactly as arranged in `layout.yml`.
+- [ ] `/photo/` shows the Featured grid exactly as arranged in `layout.yml`.
 - [ ] The sidebar contains only Back, Featured, and years/projects, generated from folders.
 - [ ] Masonry follows `layout.yml` exactly, has no gaps, crops nothing beyond the 10% levelling trim, and causes no layout shift.
 - [ ] Clicking a photo expands it in place with the info panel beside it (stacked on mobile).

@@ -1,7 +1,7 @@
 ---
-// /photography/ has no page of its own: it opens People, the first category.
+// /photo/ has no page of its own: it opens People, the first category.
 // (Featured was retired; photos/layout.yml's `featured` grid and selected.yml are no longer shown.)
 import { withBase } from '../../lib/url';
 
-return Astro.redirect(withBase('/photography/people/'), 301);
+return Astro.redirect(withBase('/photo/people/'), 301);
 ---
