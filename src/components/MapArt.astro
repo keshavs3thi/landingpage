@@ -1,0 +1,132 @@
+---
+// One copy of the About map's dot matrix as SVG: grey land, brighter visited countries, the grey heat
+// levels and white place nodes. This is the whole map without JS; with SITE.aboutMapPlasma a canvas
+// (src/scripts/about-plasma.ts) repaints the heat in colour and the grey heat/nodes here step aside.
+// Used by AboutMap.astro for the desktop figure and the two copies in the phone ticker.
+import type { DotMap } from '../lib/photos/map';
+
+interface Props {
+  map: DotMap<unknown>;
+  cores: [x: number, y: number, r: number][];
+  glows?: { id: string; x: number; y: number; r: number }[]; // soft white glows (desktop, no-JS)
+}
+
+const { map, cores, glows } = Astro.props;
+---
+
+<svg class="am-svg" viewBox={`0 0 ${map.width} ${map.height}`} aria-hidden="true" focusable="false">
+  {
+    glows && (
+      <defs>
+        <radialGradient id="am-glow">
+          <stop offset="0" stop-color="currentColor" stop-opacity="0.55" />
+          <stop offset="0.35" stop-color="currentColor" stop-opacity="0.22" />
+          <stop offset="1" stop-color="currentColor" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+    )
+  }
+  <path class="am-land" d={map.land} />
+  <path class="am-visited" d={map.visited} />
+  {map.lit.map((d, i) => d && <path class={`am-lit am-lit-${i + 1}`} d={d} />)}
+  {
+    glows && (
+      <g class="am-glows">
+        {glows.map((g, k) => (
+          <circle
+            class="am-glow"
+            data-glow={g.id}
+            cx={g.x}
+            cy={g.y}
+            r={g.r}
+            fill="url(#am-glow)"
+            style={`animation-delay:${(-k * 1.37).toFixed(2)}s`}
+          />
+        ))}
+      </g>
+    )
+  }
+  {cores.map(([x, y, r]) => <circle class="am-core" cx={x} cy={y} r={r} />)}
+</svg>
+
+<style>
+  .am-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    color: var(--text);
+  }
+
+  /* Big round dots on a coarse grid: an overstated dot matrix. */
+  .am-land,
+  .am-visited,
+  .am-lit {
+    fill: none;
+    stroke: var(--text);
+    stroke-linecap: round;
+    stroke-width: 5.6;
+  }
+
+  .am-land {
+    stroke-opacity: 0.17;
+  }
+
+  .am-visited {
+    stroke-opacity: 0.32;
+  }
+
+  /* Lit by a nearby place, faintest (1) to brightest (5). */
+  .am-lit-1 { stroke-opacity: 0.4; }
+  .am-lit-2 { stroke-opacity: 0.5; stroke-width: 6.1; }
+  .am-lit-3 { stroke-opacity: 0.66; stroke-width: 6.5; }
+  .am-lit-4 { stroke-opacity: 0.82; stroke-width: 7; }
+  .am-lit-5 { stroke-opacity: 1; stroke-width: 7.5; }
+
+  /* Colour on: the canvas repaints the heat and the nodes, so the grey versions step aside. */
+  :global(.is-plasma) .am-lit,
+  :global(.is-plasma) .am-glows,
+  :global(.is-plasma) .am-core {
+    display: none;
+  }
+
+  .am-glows {
+    mix-blend-mode: screen;
+  }
+
+  .am-glow {
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0.85;
+    animation: am-breathe 6s ease-in-out infinite;
+    transition: opacity var(--t-nav, 0.3s) ease-out;
+  }
+
+  .am-glow.is-hover,
+  .am-glow.is-active {
+    opacity: 1;
+    animation-play-state: paused;
+  }
+
+  @keyframes am-breathe {
+    0%,
+    100% {
+      transform: scale(0.94);
+      opacity: 0.75;
+    }
+    50% {
+      transform: scale(1.06);
+      opacity: 0.95;
+    }
+  }
+
+  .am-core {
+    fill: var(--text);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .am-glow {
+      animation: none;
+    }
+  }
+</style>

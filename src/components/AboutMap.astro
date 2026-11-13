@@ -1,9 +1,15 @@
 ---
-// About page map: a coarse version of the Places photo map's dot-matrix world. Matrix dots light up
-// around each place and fade out with distance (wider and brighter where Keshav has lived). With
-// SITE.aboutMapPlasma, src/scripts/about-plasma.ts paints those lit dots in drifting plasma colours on a
-// canvas over the SVG. Each spot is a button whose tooltip lists what happened there (hover, focus or
-// tap); nothing navigates. Data: src/data/about-map.ts + src/data/resume.ts.
+// About page map: places Keshav has lived, studied and worked, as a dot-matrix heatmap (time spent ->
+// patch size and colour; see src/lib/about-map.ts). Data: src/data/about-map.ts + src/data/resume.ts.
+//
+// Desktop (above 760px): the whole map; each place is a button whose tooltip lists what happened there.
+// Phones: the map is too small at full width, so it runs as a slowly drifting ticker band at the top of the page, at a readable
+// size (hold to pause). Tapping it opens a full-screen explorer (src/scripts/about-explorer.ts) with
+// pinch-zoom, aim-assisted taps and a card that steps through every place.
+//
+// The SVG (MapArt.astro) is the no-JS look. With SITE.aboutMapPlasma the heat is repainted in colour on
+// canvases (src/scripts/about-plasma.ts); with it off, the explorer shows the heat in grey.
+import MapArt from './MapArt.astro';
 import { buildAboutMap, isLived as lived, type AboutItem } from '../lib/about-map';
 import { SITE } from '../data/site';
 import { DOTS, dotRadius } from '../data/about-map';
@@ -15,91 +21,125 @@ const work = (items: AboutItem[]) => items.filter((i): i is Extract<AboutItem, {
 const notes = (items: AboutItem[]) => items.flatMap((i) => (i.kind === 'place' && i.note ? [i.note] : []));
 // A place's node: 50% bigger than the dots around it (they make room; see makeRoom in map.ts).
 const coreR = (h: (typeof hotspots)[number]) => Math.round(DOTS.node * dotRadius(h.heat) * 100) / 100;
+const cores = hotspots.map((h) => [h.x, h.y, coreR(h)] as [number, number, number]);
+const glows = hotspots.filter((h) => lived(h.items)).map(({ id, x, y, r }) => ({ id, x, y, r }));
 const plasma = SITE.aboutMapPlasma && map.heat.length > 0;
 const describe = (h: (typeof hotspots)[number]) =>
-  [
-    h.name,
-    ...notes(h.items),
-    ...work(h.items).map((w) => [w.org, w.role, w.dates].filter(Boolean).join(', ')),
-  ]
+  [h.name, ...notes(h.items), ...work(h.items).map((w) => [w.org, w.role, w.dates].filter(Boolean).join(', '))]
     .filter(Boolean)
     .join('. ');
 ---
 
-<figure
-  class="about-map"
-  data-about-map
+<div
+  class="am"
+  data-am
   data-w={W}
-  data-heat={plasma ? JSON.stringify(map.heat) : undefined}
-  data-cores={plasma ? JSON.stringify(hotspots.map((h) => [h.x, h.y, coreR(h)])) : undefined}
+  data-h={H}
+  data-mono={plasma ? undefined : 'true'}
+  data-heat={JSON.stringify(map.heat)}
+  data-cores={JSON.stringify(cores)}
 >
-  <div class="am-stage" style={`--ar:${W}/${H}`}>
-    <svg class="am-svg" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
-      <defs>
-        <radialGradient id="am-glow">
-          <stop offset="0" stop-color="currentColor" stop-opacity="0.55"></stop>
-          <stop offset="0.35" stop-color="currentColor" stop-opacity="0.22"></stop>
-          <stop offset="1" stop-color="currentColor" stop-opacity="0"></stop>
-        </radialGradient>
-      </defs>
-      <path class="am-land" d={map.land} />
-      <path class="am-visited" d={map.visited} />
-      {map.lit.map((d, i) => d && <path class={`am-lit am-lit-${i + 1}`} d={d} />)}
-      <g class="am-glows">
-        {
-          hotspots
-            .filter((h) => lived(h.items))
-            .map((h, k) => (
-              <circle
-                class="am-glow"
-                data-glow={h.id}
-                cx={h.x}
-                cy={h.y}
-                r={h.r}
-                fill="url(#am-glow)"
-                style={`animation-delay:${(-k * 1.37).toFixed(2)}s`}
-              />
-            ))
-        }
-      </g>
-      {hotspots.map((h) => <circle class="am-core" cx={h.x} cy={h.y} r={coreR(h)} />)}
-    </svg>
-    {plasma && <canvas class="am-plasma" aria-hidden="true"></canvas>}
+  <!-- Desktop -->
+  <figure class="about-map" data-about-map>
+    <div class="am-stage" style={`--ar:${W}/${H}`}>
+      <MapArt map={map} cores={cores} glows={glows} />
+      {plasma && <canvas class="am-plasma" aria-hidden="true" />}
+      {
+        hotspots.map((h) => (
+          <button
+            type="button"
+            class="am-spot"
+            style={`left:${pct(h.x, W)};top:${pct(h.y, H)}`}
+            data-tip={h.x < W * 0.2 ? 'start' : h.x > W * 0.8 ? 'end' : undefined}
+            data-spot={h.id}
+            aria-expanded="false"
+            aria-label={describe(h)}
+          >
+            <span class="am-tip" aria-hidden="true">
+              <span class="am-name">{h.name}</span>
+              {notes(h.items).map((n) => <span class="am-lived">{n}</span>)}
+              {work(h.items).map((w) => (
+                <span class="am-work">
+                  <span class="am-org">{w.org}</span>
+                  {w.role && <span class="am-meta">{w.role}</span>}
+                </span>
+              ))}
+            </span>
+          </button>
+        ))
+      }
+    </div>
+  </figure>
 
+  <!-- Phones: a drifting ticker (two copies side by side loop seamlessly) -->
+  <div class="am-mobile">
+    <div class="am-ticker" data-ticker style={`--ratio:${(W / H).toFixed(4)}`} aria-hidden="true">
+      <div class="am-track" data-track>
+        <div class="am-copy"><MapArt map={map} cores={cores} /></div>
+        <div class="am-copy"><MapArt map={map} cores={cores} /></div>
+        {plasma && <canvas class="am-ticker-heat" data-ticker-heat />}
+      </div>
+      <span class="am-pill am-paused">Paused</span>
+    </div>
+    <button type="button" class="am-explore" data-explore aria-label="Explore the map of places I’ve lived, studied and worked">
+      Tap to explore · hold to pause
+    </button>
+  </div>
+
+  <!-- Phones: the explorer -->
+  <dialog class="am-explorer" data-explorer aria-label="Map of places" aria-describedby="am-ex-help">
+    <canvas class="am-ex-canvas" data-ex-canvas></canvas>
+    <span class="am-ring" data-ring aria-hidden="true"></span>
+    <button type="button" class="am-ex-close" data-close aria-label="Close the map">✕</button>
+    <p class="am-pill am-ex-hint" data-hint="explore" aria-hidden="true">Pinch to zoom · drag to move · tap a dot</p>
+    <p id="am-ex-help" class="visually-hidden">
+      Pinch to zoom, drag to move and tap a dot, or use the previous and next buttons to visit each place.
+    </p>
+    <ul class="visually-hidden">
+      {hotspots.map((h, k) => <li><button type="button" data-goto={k}>{h.name}</button></li>)}
+    </ul>
+    <section class="am-card" data-card aria-live="polite">
+      <div class="am-card-body" data-card-body>
+        <p class="am-card-empty">Tap a dot to see what I did there.</p>
+      </div>
+      <p class="am-nav-hint" data-hint="nav" aria-hidden="true" hidden>Use ‹ › to visit each place</p>
+      <div class="am-card-nav">
+        <button type="button" data-prev aria-label="Previous place">‹</button>
+        <span class="am-count" data-count>{hotspots.length} places</span>
+        <button type="button" data-next aria-label="Next place">›</button>
+      </div>
+    </section>
     {
       hotspots.map((h) => (
-        <button
-          type="button"
-          class="am-spot"
-          style={`left:${pct(h.x, W)};top:${pct(h.y, H)}`}
-          data-tip={h.x < W * 0.2 ? 'start' : h.x > W * 0.8 ? 'end' : undefined}
-          data-spot={h.id}
-          aria-expanded="false"
-          aria-label={describe(h)}
-        >
-          <span class="am-tip" aria-hidden="true">
-            <span class="am-name">{h.name}</span>
-            {notes(h.items).map((n) => <span class="am-lived">{n}</span>)}
-            {work(h.items).map((w) => (
-              <span class="am-work">
-                <span class="am-org">{w.org}</span>
-                {w.role && <span class="am-meta">{w.role}</span>}
-              </span>
-            ))}
-          </span>
-        </button>
+        <template data-card-for={h.id}>
+          <span class="am-name">{h.name}</span>
+          {notes(h.items).map((n) => <span class="am-lived">{n}</span>)}
+          {work(h.items).map((w) => (
+            <span class="am-work">
+              <span class="am-org">{w.org}</span>
+              {w.role && <span class="am-meta">{w.role}</span>}
+            </span>
+          ))}
+        </template>
       ))
     }
-  </div>
-</figure>
+  </dialog>
+</div>
 
 <script>
-  import { initPlasma } from '../scripts/about-plasma';
-  // Touch has no hover: a tap opens a spot's tooltip, another tap (or a tap elsewhere, or Esc) closes it.
-  const root = document.querySelector<HTMLElement>('[data-about-map]');
+  import { createHeatLayer, initPlasma, readMapData } from '../scripts/about-plasma';
+  import { initExplorer } from '../scripts/about-explorer';
+
+  const root = document.querySelector<HTMLElement>('[data-am]');
   if (root) {
-    const spots = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-spot]'));
-    const glow = (id: string | undefined) => root.querySelector(`[data-glow="${id}"]`);
+    const data = readMapData(root);
+    const mono = root.dataset.mono === 'true';
+
+    // Desktop tooltips. Touch has no hover: a tap opens a spot's tooltip, another tap (or a tap
+    // elsewhere, or Esc) closes it.
+    const figure = root.querySelector<HTMLElement>('[data-about-map]')!;
+    const spots = Array.from(figure.querySelectorAll<HTMLButtonElement>('[data-spot]'));
+    const glow = (id: string | undefined) => figure.querySelector(`[data-glow="${id}"]`);
     const close = (except?: HTMLButtonElement) => {
       for (const s of spots)
         if (s !== except && s.getAttribute('aria-expanded') === 'true') {
@@ -124,14 +164,74 @@ const describe = (h: (typeof hotspots)[number]) =>
     document.addEventListener('click', (e) => {
       if (!(e.target as Element).closest('[data-spot]')) close();
     });
-    root.addEventListener('keydown', (e) => {
+    figure.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') close();
     });
-    if (root.dataset.heat) initPlasma(root);
+    if (!mono) initPlasma(figure, data);
+
+    // Phone ticker: colour layer spanning both copies.
+    const ticker = root.querySelector<HTMLElement>('[data-ticker]')!;
+    const track = root.querySelector<HTMLElement>('[data-track]')!;
+    const tickerHeat = root.querySelector<HTMLCanvasElement>('[data-ticker-heat]');
+    if (tickerHeat) {
+      createHeatLayer(tickerHeat, data, {
+        copies: 2,
+        onResize: (l) => (l.view = { s: l.height / data.H, tx: 0, ty: 0 }),
+      });
+      ticker.classList.add('is-plasma');
+    }
+
+    const explorer = initExplorer(root, data, mono);
+
+    // The map point under a screen point on the ticker (the track is mid-drift, so use its live box).
+    const mapPoint = (cx: number, cy: number) => {
+      const r = track.getBoundingClientRect();
+      const s = r.height / data.H;
+      return [((((cx - r.left) / s) % data.W) + data.W) % data.W, (cy - r.top) / s] as const;
+    };
+
+    // Hold to pause (with a "Paused" pill); a quick tap opens the explorer where it was tapped.
+    const HOLD_MS = 250;
+    let down: { x: number; y: number } | null = null;
+    let held = false;
+    let holdTimer = 0;
+    const release = () => {
+      clearTimeout(holdTimer);
+      ticker.classList.remove('is-held');
+    };
+    ticker.addEventListener('pointerdown', (e) => {
+      if (e.button > 0) return;
+      down = { x: e.clientX, y: e.clientY };
+      held = false;
+      holdTimer = window.setTimeout(() => {
+        held = true;
+        ticker.classList.add('is-held');
+      }, HOLD_MS);
+    });
+    ticker.addEventListener('pointerup', (e) => {
+      release();
+      const tap = down && !held && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10;
+      down = null;
+      if (tap) explorer?.open(...mapPoint(e.clientX, e.clientY));
+    });
+    // A page scroll that starts on the band cancels the press.
+    ticker.addEventListener('pointercancel', () => {
+      release();
+      down = null;
+    });
+    ticker.addEventListener('contextmenu', (e) => e.preventDefault()); // long press is "pause"
+
+    // Keyboard and screen readers: the button opens the explorer on what's in the middle of the band.
+    root.querySelector('[data-explore]')!.addEventListener('click', () => {
+      const r = ticker.getBoundingClientRect();
+      explorer?.open(...mapPoint(r.left + r.width / 2, r.top + r.height / 2));
+    });
   }
 </script>
 
 <style>
+  /* ---- desktop ---------------------------------------------------------------------------------- */
+
   .about-map {
     margin: 0;
     width: 100%;
@@ -144,86 +244,13 @@ const describe = (h: (typeof hotspots)[number]) =>
     aspect-ratio: var(--ar);
   }
 
-  .am-svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-  }
-
-  /* Big round dots on a coarse grid (13 units apart): an overstated dot matrix. */
-  .am-land,
-  .am-visited,
-  .am-lit {
-    fill: none;
-    stroke: var(--text);
-    stroke-linecap: round;
-    stroke-width: 5.6;
-  }
-
-  .am-land {
-    stroke-opacity: 0.17;
-  }
-
-  .am-visited {
-    stroke-opacity: 0.32;
-  }
-
-  /* Lit by a nearby place, faintest (1) to brightest (5). */
-  .am-lit-1 { stroke-opacity: 0.4; }
-  .am-lit-2 { stroke-opacity: 0.5; stroke-width: 6.1; }
-  .am-lit-3 { stroke-opacity: 0.66; stroke-width: 6.5; }
-  .am-lit-4 { stroke-opacity: 0.82; stroke-width: 7; }
-  .am-lit-5 { stroke-opacity: 1; stroke-width: 7.5; }
-
-  /* Plasma on: the canvas repaints the lit dots (and the place cores) in colour, so the grey lit
-     dots and white glows underneath step aside. */
-  .am-plasma {
+  .am-plasma,
+  .am-ticker-heat {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     pointer-events: none;
-  }
-
-  .is-plasma .am-lit,
-  .is-plasma .am-glows,
-  .is-plasma .am-core {
-    display: none;
-  }
-
-  .am-glows {
-    mix-blend-mode: screen;
-  }
-
-  .am-glow {
-    transform-box: fill-box;
-    transform-origin: center;
-    opacity: 0.85;
-    animation: am-breathe 6s ease-in-out infinite;
-    transition: opacity var(--t-nav, 0.3s) ease-out;
-  }
-
-  .am-glow.is-hover,
-  .am-glow.is-active {
-    opacity: 1;
-    animation-play-state: paused;
-  }
-
-  @keyframes am-breathe {
-    0%,
-    100% {
-      transform: scale(0.94);
-      opacity: 0.75;
-    }
-    50% {
-      transform: scale(1.06);
-      opacity: 0.95;
-    }
-  }
-
-  .am-core {
-    fill: var(--text);
   }
 
   /* Hit targets over the SVG, positioned in % of the stage. */
@@ -328,9 +355,268 @@ const describe = (h: (typeof hotspots)[number]) =>
     }
   }
 
+  /* ---- hints (shared) ------------------------------------------------------------------------------ */
+
+  .am-pill {
+    margin: 0;
+    padding: 5px 11px;
+    font-size: 12px;
+    line-height: 1.3;
+    white-space: nowrap;
+    color: var(--text-muted);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease-out;
+  }
+
+  .am-pill.is-on {
+    opacity: 1;
+  }
+
+  /* ---- phones: ticker -------------------------------------------------------------------------- */
+
+  .am-mobile {
+    display: none;
+  }
+
+  @media (max-width: 760px) {
+    .about-map {
+      display: none;
+    }
+
+    .am-mobile {
+      display: block;
+    }
+  }
+
+  .am-ticker {
+    --h: 46svh;
+    position: relative;
+    height: var(--h);
+    margin: 0 calc(-1 * var(--pad));
+    overflow: hidden;
+    cursor: pointer;
+    touch-action: pan-y; /* vertical swipes still scroll the page */
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  }
+
+  .am-track {
+    --mw: calc(var(--h) * var(--ratio)); /* one map's width at the band's height */
+    position: relative;
+    display: flex;
+    width: calc(2 * var(--mw));
+    height: 100%;
+    animation: am-drift 35s linear infinite;
+    will-change: transform;
+  }
+
+  .am-copy {
+    flex: none;
+    width: var(--mw);
+    height: 100%;
+  }
+
+  @keyframes am-drift {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(calc(-1 * var(--mw)));
+    }
+  }
+
+  .am-ticker.is-held .am-track {
+    animation-play-state: paused;
+  }
+
+  .am-paused {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .am-ticker.is-held .am-paused {
+    opacity: 1;
+  }
+
+  .am-explore {
+    display: block;
+    margin: 4px 0 0;
+    padding: 12px 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 12px;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  /* ---- phones: explorer ------------------------------------------------------------------------- */
+
+  .am-explorer {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    color: var(--text);
+    background: var(--base-bg, #141414);
+  }
+
+  .am-explorer::backdrop {
+    background: #000;
+  }
+
+  .am-ex-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none; /* every gesture here is the map's */
+    cursor: grab;
+  }
+
+  /* Aim assist: a ring that snaps to the place a tap will select, and stays on the selected one. */
+  .am-ring {
+    --d: 34px;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--d);
+    height: var(--d);
+    margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
+    border: 1.5px solid var(--text);
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease-out;
+  }
+
+  .am-ring.is-on {
+    opacity: 0.9;
+  }
+
+  .am-ring.is-locking {
+    border-style: dashed;
+  }
+
+  .am-ex-close {
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    right: 12px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    font: inherit;
+    font-size: 18px;
+    color: var(--text);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .am-ex-hint {
+    position: absolute;
+    top: max(70px, calc(env(safe-area-inset-top) + 58px));
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .am-card {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 42%;
+    padding: 14px 16px 8px;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+
+  .am-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-y: auto;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .am-card .am-name {
+    font-size: 17px;
+  }
+
+  .am-card .am-lived {
+    font-size: 14px;
+  }
+
+  .am-card-empty,
+  .am-nav-hint {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .am-card-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--line);
+    padding-top: 4px;
+  }
+
+  .am-card-nav button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    font: inherit;
+    font-size: 22px;
+    color: var(--text);
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+
+  .am-count {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---- reduced motion: no drift (swipe the band instead), hints just appear ------------------- */
+
   @media (prefers-reduced-motion: reduce) {
-    .am-glow {
+    .am-track {
       animation: none;
+    }
+
+    .am-ticker {
+      overflow-x: auto;
+      touch-action: auto;
+      scrollbar-width: none;
+    }
+
+    .am-pill,
+    .am-ring {
+      transition: none;
     }
   }
 </style>

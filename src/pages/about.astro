@@ -1,16 +1,27 @@
 ---
-// TBD: About page content to be written. Stub until then (SITE.showAbout controls the nav link).
-// The map (places lived, plus resume entries) is the one finished piece.
+// About page: headshot, heading and bio (placeholders until written: src/data/about.ts), plus the
+// map of places lived, studied and worked (AboutMap.astro). SITE.showAbout controls the nav link.
 import Base from '../layouts/Base.astro';
 import AboutMap from '../components/AboutMap.astro';
 import { docTitle } from '../data/site';
+import { ABOUT } from '../data/about';
+import { withBase } from '../lib/url';
 ---
 
 <Base title={docTitle('about')}>
   <main class="stub about">
     <div class="about-text">
+      {
+        ABOUT.headshot ? (
+          <img class="about-photo" src={withBase(ABOUT.headshot)} alt={ABOUT.headshotAlt} />
+        ) : (
+          <div class="about-photo is-placeholder" role="img" aria-label="Headshot placeholder">
+            <span>Headshot</span>
+          </div>
+        )
+      }
       <h1>About</h1>
-      <p>Coming soon.</p>
+      <div class="about-bio">{ABOUT.bio.map((p) => <p>{p}</p>)}</div>
     </div>
     <div class="about-map-wrap">
       <AboutMap />
@@ -19,10 +30,11 @@ import { docTitle } from '../data/site';
 </Base>
 
 <style>
-  /* Phones: map on top, text at the bottom. Wider: text bottom-left, the map to its right, sized so
-     the whole page fits one screen. */
+  /* Phones: map ticker on top, headshot + text below. Wider: text and headshot bottom-left, the map
+     to their right, sized so the whole page fits one screen. */
   .about {
     display: grid;
+    grid-template-columns: minmax(0, 1fr); /* the phone ticker's long track must not widen the page */
     grid-template-rows: 1fr auto;
     gap: 40px;
   }
@@ -30,10 +42,68 @@ import { docTitle } from '../data/site';
   .about-map-wrap {
     grid-row: 1;
     align-self: center;
+    min-width: 0;
   }
 
   .about-text {
     grid-row: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .about-text h1 {
+    margin: 0;
+  }
+
+  .about-photo {
+    display: block;
+    width: 100%;
+    max-width: 180px;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+  }
+
+  .about-photo.is-placeholder {
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--text) 4%, transparent);
+    border: 1px dashed var(--line);
+  }
+
+  .about-photo.is-placeholder span {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .about-bio {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75em;
+  }
+
+  .about-bio p {
+    color: var(--text-muted);
+  }
+
+  /* Phones: the full-bleed ticker band sits right under the nav; headshot beside the heading, bio
+     under both. */
+  @media (max-width: 760px) {
+    .about {
+      gap: 16px;
+      padding-top: 8px;
+    }
+
+    .about-map-wrap {
+      align-self: start;
+    }
+
+    .about-text {
+      grid-template-columns: 120px minmax(0, 1fr);
+      align-items: end;
+      column-gap: 16px;
+    }
   }
 
   @media (min-width: 900px) {

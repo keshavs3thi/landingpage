@@ -1,13 +1,28 @@
-// About map heatmap. The SVG underneath already draws every dot in grey (the no-JS look); this paints
-// the lit dots again on a canvas in a standard cold-to-hot heatmap scale. Each dot's heat comes from
-// the build (src/lib/about-map.ts): time spent at the nearest place, falling off with distance. Slow
-// plasma waves (sum of sines) ripple each dot's brightness, never its colour, so it moves without
-// changing what the colours mean.
-// Static under reduced motion; paused when off-screen or the tab is hidden.
+// About map heatmap renderer, shared by the desktop map, the phone ticker and the phone explorer.
+// The SVG underneath already draws every dot in grey (the no-JS look); a heat layer paints the lit
+// dots again on a canvas in a standard cold-to-hot heatmap scale. Each dot's heat comes from the build
+// (src/lib/about-map.ts): time spent at the nearest place, falling off with distance. Slow plasma
+// waves (sum of sines) ripple each dot's brightness, never its colour, so it moves without changing
+// what the colours mean. Static under reduced motion; paused when off-screen or the tab is hidden.
 
 import { dotRadius } from '../data/about-map';
 
 type Heat = [x: number, y: number, light: number, spot: number];
+type Core = [x: number, y: number, r: number];
+
+export interface MapData {
+  W: number;
+  H: number;
+  heat: Heat[];
+  cores: Core[];
+}
+
+export const readMapData = (el: HTMLElement): MapData => ({
+  W: Number(el.dataset.w),
+  H: Number(el.dataset.h),
+  heat: JSON.parse(el.dataset.heat ?? '[]'),
+  cores: JSON.parse(el.dataset.cores ?? '[]'),
+});
 
 // Heatmap scale, cold to hot: blue -> cyan -> green -> yellow -> red.
 const STOPS: [number, [number, number, number]][] = [
@@ -18,8 +33,9 @@ const STOPS: [number, [number, number, number]][] = [
   [1, [255, 45, 30]],
 ];
 const CYCLE_S = 3; // seconds for the waves to drift through one cycle
-const RIPPLE = 0.5; // how deep the brightness waves go: 0.55 = troughs at 45% brightness
+const RIPPLE = 0.5; // how deep the brightness waves go: 0.5 = troughs at half brightness
 const BLOOM = 1.4; // soft halo drawn around each dot, as a multiple of its radius
+const GREY = { land: 'rgba(246,243,238,0.17)', visited: 'rgba(246,243,238,0.32)', width: 5.6 }; // as the SVG
 
 const TAU = Math.PI * 2;
 
@@ -40,79 +56,111 @@ function wave(x: number, y: number, t: number): number {
   return (v + 1) / 2;
 }
 
-export function initPlasma(root: HTMLElement) {
-  const canvas = root.querySelector<HTMLCanvasElement>('canvas.am-plasma');
-  const ctx = canvas?.getContext('2d');
-  if (!canvas || !ctx) return;
-  const heat: Heat[] = JSON.parse(root.dataset.heat ?? '[]');
-  const cores: [x: number, y: number, r: number][] = JSON.parse(root.dataset.cores ?? '[]');
-  const W = Number(root.dataset.w);
-  const spots = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-spot]'));
+export interface HeatLayer {
+  // CSS pixels per map unit, and the map origin's offset in CSS pixels.
+  view: { s: number; tx: number; ty: number };
+  width: number; // canvas size in CSS pixels
+  height: number;
+  redraw(): void; // draw now if the animation isn't running (reduced motion, paused)
+}
+
+export interface LayerOptions {
+  copies?: number; // draw the map this many times side by side (the ticker's seamless loop)
+  grey?: { land: string; visited: string }; // also paint the grey matrix (SVG path data) underneath
+  mono?: boolean; // heat in grey instead of colour (SITE.aboutMapPlasma off)
+  boosted?: (spot: number) => boolean; // brighten this place's patch (hovered, open or selected)
+  onResize?: (layer: HeatLayer) => void; // set `view` for the new size
+}
+
+export function createHeatLayer(canvas: HTMLCanvasElement, data: MapData, opts: LayerOptions = {}): HeatLayer {
+  const ctx = canvas.getContext('2d')!;
+  const { copies = 1, mono = false, boosted = () => false } = opts;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let dpr = 1;
 
-  let hover = -1;
-  spots.forEach((s, k) => {
-    const on = () => ((hover = k), still());
-    const off = () => (hover === k && (hover = -1), still());
-    s.addEventListener('pointerenter', on);
-    s.addEventListener('pointerleave', off);
-    s.addEventListener('focus', on);
-    s.addEventListener('blur', off);
-  });
-  // Tooltips open and close on clicks (AboutMap.astro); redraw after so a static frame keeps up.
-  document.addEventListener('click', () => requestAnimationFrame(still));
+  // The grey matrix only changes with the view, so it's drawn into a cached bitmap.
+  const greyPaths = opts.grey && { land: new Path2D(opts.grey.land), visited: new Path2D(opts.grey.visited) };
+  let greyKey = '';
+  const greyCanvas = greyPaths ? document.createElement('canvas') : undefined;
 
-  let scale = 1;
+  const layer: HeatLayer = { view: { s: 1, tx: 0, ty: 0 }, width: 0, height: 0, redraw };
+
   function resize() {
-    const r = canvas!.getBoundingClientRect();
-    const dpr = Math.min(devicePixelRatio || 1, 2);
-    canvas!.width = Math.round(r.width * dpr);
-    canvas!.height = Math.round(r.height * dpr);
-    scale = (r.width / W) * dpr;
-    still();
+    const r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    layer.width = r.width;
+    layer.height = r.height;
+    canvas.width = Math.round(r.width * dpr);
+    canvas.height = Math.round(r.height * dpr);
+    opts.onResize?.(layer);
+    redraw();
+  }
+
+  function paintGrey() {
+    const { s, tx, ty } = layer.view;
+    const key = `${canvas.width}x${canvas.height}:${s}:${tx}:${ty}`;
+    if (key !== greyKey) {
+      greyKey = key;
+      greyCanvas!.width = canvas.width;
+      greyCanvas!.height = canvas.height;
+      const g = greyCanvas!.getContext('2d')!;
+      g.setTransform(dpr * s, 0, 0, dpr * s, dpr * tx, dpr * ty);
+      g.lineCap = 'round';
+      g.lineWidth = GREY.width;
+      g.strokeStyle = GREY.land;
+      g.stroke(greyPaths!.land);
+      g.strokeStyle = GREY.visited;
+      g.stroke(greyPaths!.visited);
+    }
+    ctx.drawImage(greyCanvas!, 0, 0);
   }
 
   function draw(ms: number) {
     const t = (ms / 1000 / CYCLE_S) * TAU;
-    ctx!.clearRect(0, 0, canvas!.width, canvas!.height);
-    ctx!.globalCompositeOperation = 'source-over'; // no additive mixing: a dot's colour is its heat
-    const open = spots.findIndex((s) => s.getAttribute('aria-expanded') === 'true');
-    for (const [x, y, light, spot] of heat) {
-      const boost = spot === hover || spot === open ? 1.35 : 1;
-      const a = Math.min(1, light * boost);
-      const rgb = colour(light);
-      const glow = 1 - RIPPLE * (1 - wave(x, y, t));
-      const r = dotRadius(light) * scale;
-      const px = x * scale;
-      const py = y * scale;
-      ctx!.fillStyle = `rgba(${rgb},${(a * 0.22 * glow).toFixed(3)})`;
-      ctx!.beginPath();
-      ctx!.arc(px, py, r * BLOOM, 0, TAU);
-      ctx!.fill();
-      ctx!.fillStyle = `rgba(${rgb},${((0.35 + a * 0.65) * glow).toFixed(3)})`;
-      ctx!.beginPath();
-      ctx!.arc(px, py, r, 0, TAU);
-      ctx!.fill();
-    }
-    // Each place is a white node, 50% bigger than the dots around it (which the build moved aside).
-    ctx!.globalCompositeOperation = 'source-over';
-    ctx!.fillStyle = 'rgba(246,243,238,0.95)';
-    for (const [x, y, r] of cores) {
-      ctx!.beginPath();
-      ctx!.arc(x * scale, y * scale, r * scale, 0, TAU);
-      ctx!.fill();
+    const { s, tx, ty } = layer.view;
+    const k = s * dpr;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (greyPaths) paintGrey();
+    for (let c = 0; c < copies; c++) {
+      const ox = c * data.W;
+      for (const [x, y, light, spot] of data.heat) {
+        const r = dotRadius(light) * k;
+        const px = (x + ox) * k + tx * dpr;
+        const py = y * k + ty * dpr;
+        const m = r * BLOOM;
+        if (px < -m || py < -m || px > canvas.width + m || py > canvas.height + m) continue;
+        const a = Math.min(1, light * (boosted(spot) ? 1.35 : 1));
+        const rgb = mono ? '246,243,238' : colour(light);
+        const glow = 1 - RIPPLE * (1 - wave(x, y, t));
+        ctx.fillStyle = `rgba(${rgb},${(a * 0.22 * glow).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, m, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = `rgba(${rgb},${((0.35 + a * 0.65) * glow).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, TAU);
+        ctx.fill();
+      }
+      // Each place is a white node, 50% bigger than the dots around it (which the build moved aside).
+      ctx.fillStyle = 'rgba(246,243,238,0.95)';
+      for (const [x, y, r] of data.cores) {
+        ctx.beginPath();
+        ctx.arc((x + ox) * k + tx * dpr, y * k + ty * dpr, r * k, 0, TAU);
+        ctx.fill();
+      }
     }
   }
 
-  // Redraw once when animation is off (reduced motion, or paused) and something changed.
+  // Animation: runs while the canvas is on screen, the tab is visible and motion is allowed.
   let running = false;
+  let visible = false;
+  let raf = 0;
   const frozen = performance.now();
-  function still() {
+  function redraw() {
     if (!running) draw(reduce.matches ? frozen : performance.now());
   }
-
-  let visible = true;
-  let raf = 0;
   function loop(ms: number) {
     draw(ms);
     raf = requestAnimationFrame(loop);
@@ -125,7 +173,7 @@ export function initPlasma(root: HTMLElement) {
     } else if (!go && running) {
       running = false;
       cancelAnimationFrame(raf);
-      still();
+      redraw();
     }
   }
 
@@ -133,7 +181,29 @@ export function initPlasma(root: HTMLElement) {
   new IntersectionObserver(([e]) => ((visible = e.isIntersecting), update())).observe(canvas);
   document.addEventListener('visibilitychange', update);
   reduce.addEventListener('change', update);
-  root.classList.add('is-plasma');
   resize();
-  update();
+  return layer;
+}
+
+// Desktop: one map filling its stage, brightening the hovered or open place.
+export function initPlasma(figure: HTMLElement, data: MapData) {
+  const canvas = figure.querySelector<HTMLCanvasElement>('canvas.am-plasma');
+  if (!canvas) return;
+  const spots = Array.from(figure.querySelectorAll<HTMLButtonElement>('[data-spot]'));
+  let hover = -1;
+  const layer = createHeatLayer(canvas, data, {
+    boosted: (k) => k === hover || spots[k]?.getAttribute('aria-expanded') === 'true',
+    onResize: (l) => (l.view = { s: l.width / data.W, tx: 0, ty: 0 }),
+  });
+  spots.forEach((s, k) => {
+    const on = () => ((hover = k), layer.redraw());
+    const off = () => (hover === k && (hover = -1), layer.redraw());
+    s.addEventListener('pointerenter', on);
+    s.addEventListener('pointerleave', off);
+    s.addEventListener('focus', on);
+    s.addEventListener('blur', off);
+  });
+  // Tooltips open and close on clicks (AboutMap.astro); redraw after so a static frame keeps up.
+  document.addEventListener('click', () => requestAnimationFrame(layer.redraw));
+  figure.classList.add('is-plasma');
 }
