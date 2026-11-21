@@ -12,6 +12,7 @@ import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import { feature } from 'topojson-client';
 import world from 'world-atlas/countries-110m.json';
 import { parse as parseYaml } from 'yaml';
+import { DOTS, dotRadius } from '../../data/about-map';
 import type { Photo } from './types';
 
 // ---- tuning (by feel) -------------------------------------------------------------------------
@@ -24,6 +25,8 @@ const HEAT_PER = 8.5; // ...plus this times sqrt(count)
 const MERGE = 14; // places closer than this (viewBox units) share one hotspot
 const NEAREST_MAX = 0.09; // radians (~5°): how far a coastal city may sit from its country's centroid
 const ANTARCTICA = '010';
+// The Places photo map's heat, matching the About map's bolder matrix.
+const PHOTO_HEAT = { step: 9, merge: 14, rMax: 50, areaShare: 0.25, colorShare: 0.35 };
 
 const PLACES_FILE = join(process.cwd(), 'photos', 'places.yml');
 
@@ -335,7 +338,27 @@ export function buildPlacesMap(photos: Photo[]): PlacesMap {
   });
   for (const loc of unknown)
     warn(`location "${loc}" has no entry in photos/places.yml; its photos are left off the map`);
-  const map = buildDotMap(points);
+  // Same dot matrix and heat as the About map (src/lib/about-map.ts), with photo count in place of
+  // time: every place gets a standard patch and peak, and its share of the photos decides the last part.
+  const counts = new Map<string, number>();
+  for (const pt of points) counts.set(pt.name, (counts.get(pt.name) ?? 0) + 1);
+  const most = Math.max(1, ...counts.values());
+  const share = (items: number[]) => Math.sqrt(items.length / most); // sqrt: one big place doesn't flatten the rest
+  const radiusOf = (items: number[]) => PHOTO_HEAT.rMax * Math.sqrt(1 - PHOTO_HEAT.areaShare + PHOTO_HEAT.areaShare * share(items));
+  const peakOf = (items: number[]) => 1 - PHOTO_HEAT.colorShare + PHOTO_HEAT.colorShare * share(items);
+  const field = (items: number[], d: number) => {
+    const R = radiusOf(items);
+    return d >= R ? 0 : peakOf(items) * (1 - (d / R) ** 2);
+  };
+  const map = buildDotMap(points, {
+    step: PHOTO_HEAT.step,
+    merge: PHOTO_HEAT.merge,
+    snap: true,
+    radius: () => 18,
+    field,
+    reach: radiusOf,
+    node: (items) => DOTS.node * dotRadius(field(items, 0)) + dotRadius(field(items, PHOTO_HEAT.step)) + DOTS.gap,
+  });
   for (const h of map.hotspots) h.items.sort((a, b) => a - b); // merged places: back to page order
   return map;
 }

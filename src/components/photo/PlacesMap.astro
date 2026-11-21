@@ -1,8 +1,11 @@
 ---
-// The Places map view: a dot-matrix world (brighter dots in countries visited) with soft heat spots
-// where photos were taken. Built entirely at build time (src/lib/photos/map.ts). Hotspots are HTML
-// buttons laid over the SVG so they're focusable and labelled; each opens a strip of thumbnails that
+// The Places map view: the About map's dot-matrix world (brighter dots in countries visited) with a
+// heat patch and white node wherever photos were taken. Built entirely at build time
+// (src/lib/photos/map.ts). Hotspots are HTML buttons laid over the SVG so they're focusable and labelled; each opens a strip of thumbnails that
 // link to the photos' shareable URLs, which photo-map.ts hands to the viewer when JS is available.
+import MapArt from '../MapArt.astro';
+import { DOTS, dotRadius } from '../../data/about-map';
+import { SITE } from '../../data/site';
 import { withBase } from '../../lib/url';
 import { thumb } from '../../lib/photos/images';
 import type { PlacesMap } from '../../lib/photos/map';
@@ -15,6 +18,10 @@ interface Props {
 
 const { map, photos } = Astro.props;
 const { width: W, height: H, hotspots } = map;
+// Drawn like the About map (MapArt + the plasma heat canvas), with photo count as the heat.
+const cores = hotspots.map((h) => [h.x, h.y, Math.round(DOTS.node * dotRadius(h.heat) * 100) / 100] as [number, number, number]);
+const glows = hotspots.map(({ id, x, y, r }) => ({ id, x, y, r }));
+const plasma = SITE.aboutMapPlasma && map.heat.length > 0;
 const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const thumbs = await Promise.all(
@@ -25,36 +32,18 @@ const summary = hotspots.length
   : 'Locations coming soon.';
 ---
 
-<div class="ph-map" data-places-map>
+<div
+  class="ph-map"
+  data-places-map
+  data-w={W}
+  data-h={H}
+  data-heat={plasma ? JSON.stringify(map.heat) : undefined}
+  data-cores={plasma ? JSON.stringify(cores) : undefined}
+>
   <p class="visually-hidden">{summary}</p>
   <div class="map-stage" style={`--ar:${W}/${H}`}>
-    <svg class="map-svg" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
-      <defs>
-        <radialGradient id="map-heat">
-          <stop offset="0" stop-color="currentColor" stop-opacity="0.55"></stop>
-          <stop offset="0.35" stop-color="currentColor" stop-opacity="0.22"></stop>
-          <stop offset="1" stop-color="currentColor" stop-opacity="0"></stop>
-        </radialGradient>
-      </defs>
-      {map.land && <path class="map-land" d={map.land} />}
-      {map.visited && <path class="map-visited" d={map.visited} />}
-      <g class="map-heat">
-        {
-          hotspots.map((h, k) => (
-            <circle
-              class="heat"
-              data-heat={h.id}
-              cx={h.x}
-              cy={h.y}
-              r={h.r}
-              fill="url(#map-heat)"
-              style={`animation-delay:${(-k * 1.37).toFixed(2)}s`}
-            />
-          ))
-        }
-      </g>
-      <g class="map-cores">{hotspots.map((h) => <circle class="core" cx={h.x} cy={h.y} r="2.2" />)}</g>
-    </svg>
+    <MapArt map={map} cores={cores} glows={glows} />
+    {plasma && <canvas class="am-plasma" aria-hidden="true" />}
 
     {
       hotspots.map((h) => (

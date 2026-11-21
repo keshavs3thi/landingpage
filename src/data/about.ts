@@ -3,10 +3,10 @@
 // - bio: one string per paragraph.
 export const ABOUT = {
   headshot: undefined as string | undefined, // TBD
-  headshotAlt: 'Portrait of Keshav Sethi',
+  headshotAlt: 'headshot',
   bio: [
-    'Placeholder: a short introduction — who I am and the kind of design I do.',
-    'Placeholder: what I’m working on now, and what I’m looking for next.',
-    'Placeholder: something outside of design.',
+    'Traveling the world and making things.',
+    'Studying at Georgia Tech, looking for physical product opportunities',
+    'Hoping to fill out this map someday soon.',
   ],
 };

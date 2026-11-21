@@ -3,6 +3,8 @@
 // and written it to <html data-ph-view>; CSS shows the matching view. This module keeps the toggle,
 // URL hash and memory in step, opens a hotspot's thumbnail strip, and hands thumbnails to the viewer.
 
+import { initPlasma, readMapData } from './about-plasma';
+
 type View = 'grid' | 'map';
 
 const KEY = 'ph-places-view';
@@ -13,7 +15,10 @@ const mapEl = document.querySelector<HTMLElement>('[data-places-map]');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
 if (toggle) initToggle(toggle);
-if (mapEl) initMap(mapEl);
+if (mapEl) {
+  initMap(mapEl);
+  if (mapEl.dataset.heat) initPlasma(mapEl, readMapData(mapEl)); // colour heat, as on the About map
+}
 
 function initToggle(toggle: HTMLElement) {
   const buttons = Array.from(toggle.querySelectorAll<HTMLButtonElement>('[data-view-btn]'));
@@ -59,7 +64,7 @@ function initMap(map: HTMLElement) {
     Array.from(map.querySelectorAll<HTMLElement>('[data-strip]')).map((s) => [s.dataset.strip!, s]),
   );
   const heats = new Map(
-    Array.from(map.querySelectorAll<SVGElement>('[data-heat]')).map((h) => [h.dataset.heat!, h]),
+    Array.from(map.querySelectorAll<SVGElement>('[data-glow]')).map((h) => [h.dataset.glow!, h]),
   );
   let openId: string | null = null;
 

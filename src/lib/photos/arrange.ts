@@ -7,8 +7,9 @@
 // A photo spanning several columns needs them level, or it leaves a hole. If they're uneven, the
 // last photo in each taller column is trimmed (cropped from the bottom edge, top/bottom centred by
 // object-fit) down to the lowest one, but only by up to MAX_TRIM of its height, and only if that
-// photo sits wholly inside the span. Otherwise the layout has an error: the arranger refuses it,
-// and the build warns and leaves the hole rather than reinterpret the layout.
+// photo sits wholly inside the span. Otherwise the layout has an error: Studio flags it while you
+// arrange and repair()s it before saving, and the build warns and leaves the hole rather than
+// reinterpret the layout.
 //
 // Heights mix column widths and gaps (a two-column photo is 2 columns + 1 gap wide), so lengths
 // are kept as k columns + m gaps, which photography.css evaluates exactly at any grid width.
@@ -17,7 +18,7 @@ export const COLUMN_COUNTS = [2, 3] as const; // phones, everything wider
 export type Cols = (typeof COLUMN_COUNTS)[number];
 export type View = 'mobile' | 'desktop';
 export const VIEW: Record<Cols, View> = { 2: 'mobile', 3: 'desktop' };
-export const MAX_TRIM = 0.1;
+export const MAX_TRIM = 0.15;
 export const WIDE = 1.2; // aspect ratio from which auto() lets a photo span two columns
 
 // Gap as a fraction of a column at a typical grid width (343px phone grid with 8px gaps; ~1000px
@@ -143,6 +144,26 @@ export function shortest(items: Item[], n: Cols): number {
   let best = 0;
   for (let c = 1; c < n; c++) if (b[c] < b[best] - EPS) best = c;
   return best;
+}
+
+// Make a layout gap-free without reordering it: each broken photo, first to last, keeps its column
+// and shrinks (L to M to S) until it fits. Photos above it never change, and a one-column photo
+// never needs levelling, so this always ends. `changed`: indices of the photos that shrank.
+export function repair(items: Item[], n: Cols): { items: Item[]; changed: number[] } {
+  const out = items.map((it) => ({ ...it }));
+  const changed = new Set<number>();
+  for (let e = place(out, n).errors[0]; e; e = place(out, n).errors[0]) {
+    const it = out[e.i];
+    const from = Math.max(1, Math.min(Math.round(it.span) || 1, n));
+    for (let span = from - 1; span >= 1; span--) {
+      const col = Math.max(0, Math.min(Math.round(it.col) || 0, n - span));
+      Object.assign(it, { span, col });
+      if (span === 1 || !place(out.slice(0, e.i + 1), n).errors.length) break;
+    }
+    if (from === 1) it.col = Math.max(0, Math.min(Math.round(it.col) || 0, n - 1)); // a bad column alone
+    changed.add(e.i);
+  }
+  return { items: out, changed: [...changed].sort((a, b) => a - b) };
 }
 
 // A gap-free starting layout that keeps the given order: each photo goes where it sits highest;

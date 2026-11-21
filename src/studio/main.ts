@@ -1,13 +1,15 @@
 // Studio's Layout section (dev only; served by src/integrations/photo-studio.ts at /__studio).
 // Drag photos into columns, set S/M/L, hide photos, manage subcategories, save photos/layout.yml.
-// Every change is run through the same place() the build uses; a change that would leave a gap is
-// refused, with the reason shown.
+// Every change is run through the same place() the build uses. A change that leaves a gap is
+// allowed while arranging but flagged (red tiles, a red dot in the nav); Save repair()s broken grids
+// first and shows the result, and only a gap-free layout is ever written.
 
 import {
   GAP_RATIO,
   VIEW,
   auto,
   place,
+  repair,
   resolve,
   shortest,
   type Cols,
@@ -71,6 +73,8 @@ let trayFilter = 'all';
 let confirmDelete = false;
 let busy = false;
 const history: { key: string; w: string }[] = [];
+// Tiles the last "Fix & save" shrank, as `${view}:${id}` per grid; highlighted until the next change.
+let fixed = new Map<string, Set<string>>();
 
 // Studio's two sections. Each keeps its unsaved work in memory, so switching never loses anything.
 type Section = 'layout' | 'metadata';
@@ -156,10 +160,11 @@ function snapshot(key = cur) {
   history.push({ key, w: JSON.stringify(work.get(key)) });
   if (history.length > 300) history.shift();
 }
-function commit(next: Work, note = '') {
+function commit(next: Work, note = '', isBad = false) {
   snapshot();
   work.set(cur, next);
-  say(note);
+  fixed.clear();
+  say(note, isBad);
 }
 function say(text: string, isBad = false) {
   message = text;
@@ -169,16 +174,30 @@ const firstError = (key: string, cells: Cell[], n: Cols) => {
   const e = place(items(key, cells), n).errors[0];
   return e ? `${name(cells[e.i].id)}: ${e.message}` : '';
 };
+const errorCount = (key: string, cells: Cell[], n: Cols) => place(items(key, cells), n).errors.length;
+const brokenViews = (key: string) => ([3, 2] as Cols[]).filter((n) => errorCount(key, work.get(key)![n], n));
+const anyBroken = () => [...work.keys()].some((k) => brokenViews(k).length);
+const FIX_NOTE = 'Save will fix it by shrinking the photo.';
 
-// Take photos out of a grid's layouts; '' if that leaves both gap-free, else why not.
-function without(key: string, w: Work, ids: string[]): { next: Work; error: string } {
+// Shrink the broken photos of every broken view of a Work (see repair()); the ids that shrank, per view.
+function repaired(key: string, w: Work): { next: Work; shrunk: { n: Cols; id: string }[] } {
+  const next: Work = { ...w, 2: [...w[2]], 3: [...w[3]] };
+  const shrunk: { n: Cols; id: string }[] = [];
+  for (const n of [3, 2] as Cols[]) {
+    const { items: out, changed } = repair(items(key, w[n]), n);
+    if (!changed.length) continue;
+    next[n] = w[n].map((c, i) => ({ id: c.id, col: out[i].col, span: out[i].span }));
+    for (const i of changed) shrunk.push({ n, id: w[n][i].id });
+  }
+  return { next, shrunk };
+}
+
+// Take photos out of a grid's layouts. Always allowed; a gap it leaves is flagged like any other.
+function without(key: string, w: Work, ids: string[]): { next: Work; note: string } {
   const drop = new Set(ids.map(lc));
   const next: Work = { ...w, 2: w[2].filter((c) => !drop.has(lc(c.id))), 3: w[3].filter((c) => !drop.has(lc(c.id))) };
-  for (const n of [2, 3] as Cols[]) {
-    const err = firstError(key, next[n], n);
-    if (err) return { next, error: `It would leave a gap in the ${VIEW[n]} layout. ${err}` };
-  }
-  return { next, error: '' };
+  const broken = ([2, 3] as Cols[]).filter((n) => errorCount(key, next[n], n));
+  return { next, note: broken.length ? ` It leaves a gap in the ${broken.map((n) => VIEW[n]).join(' and ')} layout; ${FIX_NOTE}` : '' };
 }
 // Add photos at the end of both layouts, each in the shortest column (always gap-free).
 function appended(key: string, w: Work, ids: string[]): Work {
@@ -194,27 +213,30 @@ function setSpan(id: string, span: number) {
   const w = work.get(cur)!;
   const cells = w[view].map((c) => (c.id === id ? { ...c, span, col: Math.min(c.col, view - span) } : c));
   const err = firstError(cur, cells, view);
-  if (err) return say(`Can’t make it ${['', 'S', 'M', 'L'][span]} here. ${err}`, true);
-  commit({ ...w, [view]: cells });
+  commit({ ...w, [view]: cells }, err ? `${['', 'S', 'M', 'L'][span]} breaks the grid here. ${err}. ${FIX_NOTE}` : '', !!err);
 }
 
 // Featured: remove from Featured. Elsewhere: hide (and take it out of Featured too).
 function remove(id: string) {
-  const { next, error } = without(cur, work.get(cur)!, [id]);
-  if (error) return say(`Can’t ${isFeatured(cur) ? 'remove' : 'hide'} ${name(id)}. ${error}`, true);
+  const { next, note } = without(cur, work.get(cur)!, [id]);
   if (isFeatured(cur)) {
-    commit(next, `Removed ${name(id)} from Featured.`);
+    commit(next, `Removed ${name(id)} from Featured.${note}`, !!note);
   } else {
     const key = lc(`${cur}/${id}`);
-    const f = work.get('featured')!;
-    const inFeatured = f[3].find((c) => lc(c.id) === key);
-    if (inFeatured) {
+    const f = work.get('featured');
+    const inFeatured = f?.[3].find((c) => lc(c.id) === key);
+    let featNote = '';
+    if (f && inFeatured) {
       const out = without('featured', f, [inFeatured.id]);
-      if (out.error) return say(`Can’t hide ${name(id)}: it’s in Featured, and taking it out there fails. ${out.error}`, true);
+      if (out.note) featNote = ` Featured now has a gap too; Save fixes it.`;
       snapshot('featured');
       work.set('featured', out.next);
     }
-    commit({ ...next, hidden: [...next.hidden, id] }, `Hid ${name(id)}${inFeatured ? ' (and took it out of Featured)' : ''}. It stays in the folder; drag it back from Hidden any time.`);
+    commit(
+      { ...next, hidden: [...next.hidden, id] },
+      `Hid ${name(id)}${inFeatured ? ' (and took it out of Featured)' : ''}. It stays in the folder; drag it back from Hidden any time.${note}${featNote}`,
+      !!(note || featNote),
+    );
   }
   if (sel === id) sel = null;
 }
@@ -244,7 +266,30 @@ async function post(path: string, body: unknown) {
   return { ok: res.ok, out: await res.json() };
 }
 
+// Repair every broken grid in memory and show it; nothing is written until the next Save.
+function fixAll() {
+  fixed = new Map();
+  let count = 0;
+  for (const [key, w] of work) {
+    if (!brokenViews(key).length) continue;
+    const { next, shrunk } = repaired(key, w);
+    snapshot(key);
+    work.set(key, next);
+    fixed.set(key, new Set(shrunk.map((s) => `${s.n}:${s.id}`)));
+    count += shrunk.length;
+  }
+  const grids = [...fixed.keys()];
+  const where = grids.map((k) => gridOf(k)?.title ?? k).join(', ');
+  say(
+    `Fixed ${count} photo${count === 1 ? '' : 's'} in ${where} by shrinking ${count === 1 ? 'it' : 'them'} (outlined). ` +
+      'Check it, then click Save to write layout.yml, or Undo to go back.',
+  );
+  if (grids.length && !grids.includes(cur)) cur = grids[0];
+  render();
+}
+
 async function save() {
+  if (anyBroken()) return fixAll();
   say('Saving…');
   render();
   try {
@@ -265,6 +310,8 @@ async function save() {
 // which saves any other unsaved arranging too, then reload everything from disk.
 async function op(body: Record<string, unknown>, layout: Layout, done: string, goTo?: (out: any) => string) {
   if (busy) return;
+  // The op writes every grid's layout and then reloads from disk, which would drop broken work.
+  if (anyBroken()) return say('Some grids have gaps (red dot). Click Fix & save first, then try again.', true), render();
   busy = true;
   say('Working…');
   render();
@@ -292,10 +339,11 @@ async function op(body: Record<string, unknown>, layout: Layout, done: string, g
 
 function moveTo(id: string, to: string) {
   const from = cur;
-  const src = without(from, work.get(from)!, [id]);
-  if (src.error) return say(`Can’t move ${name(id)}. ${src.error}`, true), render();
+  if (anyBroken()) return say('Some grids have gaps (red dot). Click Fix & save first, then try again.', true), render();
+  // Taking the photo out can leave a gap, and this writes the grid straight away, so repair it now.
+  const { next: srcNext, shrunk } = repaired(from, without(from, work.get(from)!, [id]).next);
   const layout = buildLayout();
-  layout[from] = toYml(src.next);
+  layout[from] = toYml(srcNext);
   // The photo arrives at the end of the target grid, one column wide.
   const target = work.get(to)!;
   const added = appended(to, target, [id]);
@@ -305,7 +353,10 @@ function moveTo(id: string, to: string) {
   for (const v of ['desktop', 'mobile'] as const)
     layout.featured?.[v]?.forEach((e) => lc(e.photo) === lc(oldKey) && (e.photo = newKey));
   const toTitle = gridOf(to).title;
-  void op({ op: 'move', from, to, file: id }, layout, `Moved ${name(id)} to ${toTitle}; it’s at the end of that grid.`);
+  const fix = shrunk.length
+    ? ` To close the gap it left, ${[...new Set(shrunk.map((s) => name(s.id)))].join(', ')} shrank to fit.`
+    : '';
+  void op({ op: 'move', from, to, file: id }, layout, `Moved ${name(id)} to ${toTitle}; it’s at the end of that grid.${fix}`);
 }
 
 function toYml(w: Work): GridYml {
@@ -357,13 +408,20 @@ async function reload() {
 function frameHtml(n: Cols, cells: Cell[], opts: { active: boolean; dragId?: string }) {
   const { px, cw, gap } = metrics(n);
   const p = place(items(cur, cells), n);
-  const errAt = new Set(p.errors.map((e) => e.i));
+  const errAt = new Map(p.errors.map((e) => [e.i, e.message]));
+  const fixedHere = fixed.get(cur);
   const tiles = p.tiles
     .map((t, j) => {
       const c = cells[j];
       const ph = photo(cur, c.id);
       const isSel = opts.active && sel === c.id;
-      const cls = ['tile', isSel && 'sel', errAt.has(j) && 'err', c.id === opts.dragId && 'dragging'].filter(Boolean);
+      const cls = [
+        'tile',
+        isSel && 'sel',
+        errAt.has(j) && 'err',
+        fixedHere?.has(`${n}:${c.id}`) && 'fixed',
+        c.id === opts.dragId && 'dragging',
+      ].filter(Boolean);
       const style = [
         `left:${t.x * (cw + gap)}px`,
         `top:${px(t.k, t.m)}px`,
@@ -389,7 +447,8 @@ function frameHtml(n: Cols, cells: Cell[], opts: { active: boolean; dragId?: str
           }`
         : '';
       const trim = t.trim > 0.005 ? `<span class="trim" title="Cropped to level the columns">−${Math.round(t.trim * 100)}%</span>` : '';
-      return `<div class="${cls.join(' ')}" data-id="${esc(c.id)}" ${opts.active ? 'data-drag' : ''} title="${esc(name(c.id))}" style="${style}">${trim}${tools}</div>`;
+      const tip = errAt.has(j) ? `${name(c.id)}: ${errAt.get(j)}. ${FIX_NOTE}` : name(c.id);
+      return `<div class="${cls.join(' ')}" data-id="${esc(c.id)}" ${opts.active ? 'data-drag' : ''} title="${esc(tip)}" style="${style}">${trim}${tools}</div>`;
     })
     .join('');
   const h = Math.max(px(p.hk, p.hm - 1), 80);
@@ -447,9 +506,10 @@ function trayHtml() {
 
 function navHtml() {
   const item = (x: Grid, label: string, cls = '') => {
-    const s = status(x.key);
+    const s = brokenViews(x.key).length ? 'broken' : status(x.key);
+    const tip = { auto: 'not arranged yet: automatic layout', changed: 'unsaved changes', broken: 'has gaps; Save fixes them', saved: '' }[s];
     return `<button data-grid="${esc(x.key)}" class="${cls} ${x.key === cur ? 'on' : ''}">${esc(label)}${
-      s === 'saved' ? '' : `<i class="dot ${s}" title="${s === 'auto' ? 'not arranged yet: automatic layout' : 'unsaved changes'}"></i>`
+      s === 'saved' ? '' : `<i class="dot ${s}" title="${tip}"></i>`
     }</button>`;
   };
   const cats = data.grids.filter((g) => g.kind === 'category');
@@ -467,7 +527,7 @@ function navHtml() {
       </div>`,
       )
       .join('')}
-    <p class="legend"><i class="dot auto"></i> automatic <i class="dot changed"></i> unsaved</p>
+    <p class="legend"><i class="dot auto"></i> automatic <i class="dot changed"></i> unsaved <i class="dot broken"></i> gaps</p>
   </nav>`;
 }
 
@@ -488,8 +548,13 @@ function render() {
   if (section === 'metadata') return renderMeta();
   const g = gridOf(cur);
   const w = work.get(cur)!;
-  const err = firstError(cur, w[view], view) || firstError(cur, w[other(view)], other(view));
-  const note = err && !message ? `This layout has a gap (from a hand edit?). ${err}` : message;
+  const errs = ([3, 2] as Cols[]).map((n) => ({ n, count: errorCount(cur, w[n], n) })).filter((e) => e.count);
+  const err = errs.length
+    ? `${errs.map((e) => `${e.count} photo${e.count === 1 ? '' : 's'} in ${VIEW[e.n]}`).join(' and ')} break the grid (red). ` +
+      'Keep arranging; Save will fix them by shrinking, and shows you the result first.'
+    : '';
+  const note = err && !message ? err : message;
+  const broken = anyBroken();
   const unsaved = data.grids.filter((x) => status(x.key) !== 'saved').length;
   const active = document.activeElement as HTMLInputElement | null;
   const focusName = active?.closest('form')?.dataset.new;
@@ -508,13 +573,15 @@ function render() {
           <button data-act="copy" title="Use the ${VIEW[other(view)]} order for this view, placed gap-free">Copy ${VIEW[other(view)]} order</button>
           <button data-act="undo" ${history.some((h) => h.key === cur) ? '' : 'disabled'}>Undo</button>
           <button data-act="revert" title="Back to what layout.yml says">Revert</button>
-          <button data-act="save" class="primary" ${unsaved && !busy ? '' : 'disabled'}>Save${unsaved ? ` (${unsaved})` : ''}</button>
+          <button data-act="save" class="primary" ${(unsaved || broken) && !busy ? '' : 'disabled'} title="${
+            broken ? 'Shrinks the photos that break a grid and shows the result; click Save again to write it' : 'Write photos/layout.yml'
+          }">${broken ? 'Fix & save' : 'Save'}${unsaved ? ` (${unsaved})` : ''}</button>
         </div>
       </header>
       ${projectHtml(g)}
       <p class="msg ${bad || (err && !message) ? 'bad' : ''}" aria-live="polite">${esc(
         note ||
-          'Drag photos between columns. Click one to resize (S/M/L), hide it, or move it to another subcategory. Cropped tiles show how much was trimmed to level the columns.',
+          'Drag photos between columns; drop onto the middle of another photo to swap the two. Click one to resize (S/M/L), hide it, or move it to another subcategory. Cropped tiles show how much was trimmed to level the columns.',
       )}</p>
       <div class="frames" data-frames>${framesHtml()}</div>
     </main>
@@ -537,19 +604,42 @@ interface Drag {
   y0: number;
   started: boolean;
   ghost?: HTMLElement;
-  cells: Cell[] | null; // the valid layout a drop here would make
+  cells: Cell[] | null; // the layout a drop here would make (null: not over the grid)
   removing: boolean;
 }
 let drag: Drag | null = null;
 
-// Where a drop at (x, y) in the active canvas puts the photo: under the pointer's column(s), before
-// the first photo there whose middle is below the pointer.
-function candidate(id: string, x: number, y: number): { cells: Cell[] | null; error: string } {
+interface Candidate {
+  cells: Cell[];
+  error: string; // why it breaks the grid, '' if it doesn't
+  swapWith?: string;
+}
+
+// What a drop at (x, y) in the active canvas does. Over the middle half of another photo (when the
+// dragged one is already in the grid): swap the two, each taking the other's place and size.
+// Otherwise insert it under the pointer's column(s), before the first photo there whose middle is
+// below the pointer. Either may break the grid; that's flagged, not refused.
+function candidate(id: string, x: number, y: number, fromGrid: boolean): Candidate {
   const n = view;
   const list = work.get(cur)![n];
+  const { cw, gap, px } = metrics(n);
+  if (fromGrid) {
+    const all = place(items(cur, list), n);
+    const j = all.tiles.findIndex((t, j) => {
+      if (list[j].id === id) return false;
+      const left = t.x * (cw + gap);
+      const top = px(t.k, t.m);
+      const h = px(t.hk, t.hm);
+      return x >= left && x <= left + t.s * cw + (t.s - 1) * gap && y >= top + h / 4 && y <= top + (3 * h) / 4;
+    });
+    if (j >= 0) {
+      const other = list[j].id;
+      const cells = list.map((c) => (c.id === id ? { ...c, id: other } : c.id === other ? { ...c, id } : c));
+      return { cells, error: firstError(cur, cells, n), swapWith: other };
+    }
+  }
   const base = list.filter((c) => c.id !== id);
   const span = Math.min(list.find((c) => c.id === id)?.span ?? 1, n);
-  const { cw, gap, px } = metrics(n);
   const col = Math.max(0, Math.min(n - span, Math.floor(x / (cw + gap) - (span - 1) / 2)));
   const p = place(items(cur, base), n);
   let at = base.length;
@@ -558,8 +648,7 @@ function candidate(id: string, x: number, y: number): { cells: Cell[] | null; er
     if (overlaps && px(t.k, t.m) + px(t.hk, t.hm) / 2 > y) at = Math.min(at, j);
   });
   const cells = [...base.slice(0, at), { id, col, span }, ...base.slice(at)];
-  const error = firstError(cur, cells, n);
-  return error ? { cells: null, error } : { cells, error: '' };
+  return { cells, error: firstError(cur, cells, n) };
 }
 
 app.addEventListener('pointerdown', (e) => {
@@ -591,11 +680,12 @@ addEventListener('pointermove', (e) => {
   tray?.classList.toggle('drop', drag.removing);
 
   if (over && !drag.removing) {
-    const { cells, error } = candidate(drag.id, e.clientX - r.left, e.clientY - r.top);
+    const { cells, error, swapWith } = candidate(drag.id, e.clientX - r.left, e.clientY - r.top, drag.fromGrid);
     drag.cells = cells;
     renderFrames({ cells, id: drag.id });
-    app.querySelector(`[data-canvas="${view}"]`)!.classList.toggle('refuse', !cells);
-    setMsg(cells ? 'Drop to place it here.' : `Can’t go here: ${error}`, !cells);
+    app.querySelector(`[data-canvas="${view}"]`)!.classList.toggle('warn', !!error);
+    const what = swapWith ? `Drop to swap with ${name(swapWith)}.` : 'Drop to place it here.';
+    setMsg(error ? `${what} It breaks the grid: ${error}. ${FIX_NOTE}` : what, !!error);
   } else {
     if (drag.cells) renderFrames({ cells: null, id: drag.id });
     drag.cells = null;
@@ -637,7 +727,9 @@ addEventListener('pointerup', () => {
       next.hidden = w.hidden.filter((h) => h !== d.id);
     }
     const what = isFeatured(cur) ? `Featured ${name(d.id)}` : `${name(d.id)} is shown again`;
-    commit(next, isNew ? `${what}; it was also added at the end of the ${VIEW[other(view)]} layout.` : '');
+    const err = firstError(cur, d.cells, view);
+    const warn = err ? ` This breaks the grid (${err}). ${FIX_NOTE}` : '';
+    commit(next, (isNew ? `${what}; it was also added at the end of the ${VIEW[other(view)]} layout.` : '') + warn, !!err);
     sel = d.id;
   } else say('');
   render();
@@ -715,6 +807,7 @@ function undo() {
   for (let i = history.length - 1; i >= 0; i--) {
     if (history[i].key !== cur) continue;
     work.set(cur, JSON.parse(history.splice(i, 1)[0].w));
+    fixed.clear();
     say('Undone.');
     return;
   }

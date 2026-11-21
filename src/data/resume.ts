@@ -5,6 +5,7 @@ import { SITE } from './site';
 export interface ResumeEntry {
   org: string; // bold in the PDF
   logo?: string; // file id in public/logos/ (.svg or .png); shown once the file exists
+  school?: string; // logo id of the Education entry this sits under on the About map (implied when logos match)
   role?: string; // italic in the PDF
   location?: string;
   dates?: string;
@@ -111,6 +112,7 @@ export const RESUME: { name: string; contact: ContactItem[]; sections: ResumeSec
         {
           org: 'Georgia Tech Wreck Racing',
           logo: 'wreck',
+          school: 'gatech',
           role: 'Interior & Controls Design Engineer',
           location: 'Atlanta, GA',
           dates: 'August 2024 – May 2025',

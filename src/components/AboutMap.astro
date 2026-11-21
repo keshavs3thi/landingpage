@@ -59,7 +59,7 @@ const describe = (h: (typeof hotspots)[number]) =>
               <span class="am-name">{h.name}</span>
               {notes(h.items).map((n) => <span class="am-lived">{n}</span>)}
               {work(h.items).map((w) => (
-                <span class="am-work">
+                <span class:list={['am-work', { 'am-sub': w.sub }]}>
                   <span class="am-org">{w.org}</span>
                   {w.role && <span class="am-meta">{w.role}</span>}
                 </span>
@@ -115,7 +115,7 @@ const describe = (h: (typeof hotspots)[number]) =>
           <span class="am-name">{h.name}</span>
           {notes(h.items).map((n) => <span class="am-lived">{n}</span>)}
           {work(h.items).map((w) => (
-            <span class="am-work">
+            <span class:list={['am-work', { 'am-sub': w.sub }]}>
               <span class="am-org">{w.org}</span>
               {w.role && <span class="am-meta">{w.role}</span>}
             </span>
@@ -315,6 +315,13 @@ const describe = (h: (typeof hotspots)[number]) =>
   .am-work {
     display: flex;
     flex-direction: column;
+  }
+
+  /* A role at a school sits indented under it, on a thin rule. */
+  .am-sub {
+    margin-left: 2px;
+    padding-left: 10px;
+    border-left: 1px solid var(--line);
   }
 
   .am-spot:focus-visible .am-tip,

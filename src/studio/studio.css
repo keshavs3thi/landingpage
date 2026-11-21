@@ -8,6 +8,7 @@
   --blue: #5b9dff;
   --red: #ff6b5b;
   --amber: #e8b04a;
+  --green: #6fcf8e;
   color-scheme: dark;
 }
 * {
@@ -95,6 +96,9 @@ a {
 }
 .dot.changed {
   background: var(--amber);
+}
+.dot.broken {
+  background: var(--red);
 }
 .cat {
   display: flex;
@@ -257,8 +261,9 @@ header h2 a {
   outline: 1px dashed var(--line);
   outline-offset: 6px;
 }
-.canvas.refuse {
-  outline-color: var(--red);
+/* A drop here would break the grid: allowed, but flagged. */
+.canvas.warn {
+  outline-color: var(--amber);
 }
 .colguide {
   position: absolute;
@@ -285,6 +290,12 @@ header h2 a {
 }
 .tile.err {
   outline: 2px solid var(--red);
+  outline-offset: 2px;
+  box-shadow: inset 0 0 0 999px rgb(255 107 91 / 0.18);
+}
+/* Shrunk by the last Fix & save; outlined until the next change. */
+.tile.fixed {
+  outline: 2px solid var(--green);
   outline-offset: 2px;
 }
 .tile.dragging {

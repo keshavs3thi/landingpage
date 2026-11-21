@@ -605,67 +605,17 @@ html[data-ph-view='map'] [data-view='map'] {
   aspect-ratio: var(--ar);
 }
 
-.map-svg {
-  display: block;
+/* The dots themselves are MapArt.astro (shared with About); the plasma canvas sits over them. */
+.ph-map .am-plasma {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  overflow: visible;
+  pointer-events: none;
 }
 
-.map-land,
-.map-visited {
-  fill: none;
-  stroke-linecap: round;
-}
-
-.map-land {
-  stroke: var(--text);
-  stroke-opacity: 0.18;
-  stroke-width: 2.1;
-}
-
-.map-visited {
-  stroke: var(--text);
-  stroke-opacity: 0.45;
-  stroke-width: 2.5;
-}
-
-.map-heat {
-  mix-blend-mode: screen; /* neighbouring places bloom into each other */
-}
-
-.heat {
-  transform-box: fill-box;
-  transform-origin: center;
-  opacity: 0.85;
-  animation: heat-breathe 6s ease-in-out infinite;
-  transition: opacity var(--t-nav) ease-out;
-}
-
-.heat.is-hover,
-.heat.is-active {
-  opacity: 1;
-  animation-play-state: paused;
-}
-
-.has-active .heat:not(.is-active) {
+.has-active .am-glow:not(.is-active) {
   opacity: 0.4;
-}
-
-@keyframes heat-breathe {
-  0%,
-  100% {
-    transform: scale(0.94);
-    opacity: 0.75;
-  }
-  50% {
-    transform: scale(1.06);
-    opacity: 0.95;
-  }
-}
-
-.core {
-  fill: var(--text);
 }
 
 /* Hit targets laid over the SVG (positioned in % of the stage). */
@@ -818,18 +768,5 @@ html[data-ph-view='map'] [data-view='map'] {
   .strip-list li {
     flex: none;
   }
-
-  .map-land {
-    stroke-width: 2.6;
-  }
-
-  .map-visited {
-    stroke-width: 3;
-  }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .heat {
-    animation: none;
-  }
-}

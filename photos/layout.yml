@@ -28,60 +28,53 @@ featured:
 people:
   desktop:
     - { photo: 01-photoception_2023_hp5.JPG, col: 1, span: 2 }
-    - { photo: 02-untitled_2023_hp5.JPG, col: 1, span: 2 }
-    - { photo: 03-dekatemousa.JPG, col: 3 }
     - { photo: 03-watershed_expired-gold-200_2023_olympus-mju-ii.JPG, col: 3 }
     - { photo: 04-dekatemousa2.JPG, col: 1 }
-    - { photo: 04.JPG, col: 2 }
-    - { photo: 05.JPG, col: 3 }
-    - { photo: 06.JPG, col: 1, span: 2 }
-    - { photo: 07-zahra_2022_hp5.JPG, col: 3 }
-    - { photo: 08-sit-still_2023_hp5.JPG, col: 1, span: 2 }
-    - { photo: 09-jubi.JPG, col: 1, span: 2 }
-    - { photo: 10.JPG, col: 3 }
-    - { photo: 11.JPG, col: 3 }
-    - { photo: 12.JPG, col: 1, span: 2 }
-    - { photo: 13.JPG, col: 3 }
-    - { photo: 14.JPG, col: 1 }
-    - { photo: 15.JPG, col: 2 }
+    - { photo: 06.JPG, col: 2, span: 2 }
     - { photo: 16.JPG, col: 3 }
-    - { photo: 17-jelly-400_2025.JPG, col: 2 }
-    - { photo: 18.JPG, col: 1 }
-    - { photo: 19.JPG, col: 1, span: 2 }
+    - { photo: 03-dekatemousa.JPG, col: 1 }
+    - { photo: 04.JPG, col: 2 }
+    - { photo: 08-sit-still_2023_hp5.JPG, col: 1, span: 2 }
+    - { photo: 10.JPG, col: 1 }
+    - { photo: 05.JPG, col: 2 }
+    - { photo: 07-zahra_2022_hp5.JPG, col: 3 }
+    - { photo: 18.JPG, col: 3 }
+    - { photo: 09-jubi.JPG, col: 2, span: 2 }
+    - { photo: 12.JPG, col: 2, span: 2 }
     - { photo: 20-pallavi_2023_hp5.JPG, col: 3 }
-    - { photo: 21.JPG, col: 3 }
-    - { photo: 22.JPG, col: 1, span: 2 }
-    - { photo: 23.JPG, col: 3 }
+    - { photo: 14.JPG, col: 1 }
     - { photo: 24.JPG, col: 1 }
-    - { photo: 25.JPG, col: 2 }
+    - { photo: 13.JPG, col: 2 }
+    - { photo: 19.JPG, col: 1 }
+    - { photo: 17-jelly-400_2025.JPG, col: 1 }
+    - { photo: 21.JPG, col: 3 }
+    - { photo: 11.JPG, col: 2 }
+    - { photo: 22.JPG, col: 1 }
   mobile:
     - { photo: 01-photoception_2023_hp5.JPG, col: 1, span: 2 }
-    - { photo: 02-untitled_2023_hp5.JPG, col: 1, span: 2 }
+    - { photo: 06.JPG, col: 1, span: 2 }
     - { photo: 03-dekatemousa.JPG, col: 1 }
+    - { photo: 04-dekatemousa2.JPG, col: 2 }
+    - { photo: 04.JPG, col: 1 }
     - { photo: 03-watershed_expired-gold-200_2023_olympus-mju-ii.JPG, col: 2 }
-    - { photo: 04-dekatemousa2.JPG, col: 1 }
-    - { photo: 04.JPG, col: 2 }
-    - { photo: 05.JPG, col: 1 }
-    - { photo: 06.JPG, col: 2 }
-    - { photo: 07-zahra_2022_hp5.JPG, col: 2 }
-    - { photo: 08-sit-still_2023_hp5.JPG, col: 1 }
-    - { photo: 09-jubi.JPG, col: 1, span: 2 }
-    - { photo: 10.JPG, col: 1 }
-    - { photo: 11.JPG, col: 2 }
-    - { photo: 12.JPG, col: 1, span: 2 }
-    - { photo: 13.JPG, col: 1 }
-    - { photo: 14.JPG, col: 2 }
-    - { photo: 15.JPG, col: 1 }
+    - { photo: 07-zahra_2022_hp5.JPG, col: 1 }
     - { photo: 16.JPG, col: 2 }
-    - { photo: 17-jelly-400_2025.JPG, col: 1 }
-    - { photo: 18.JPG, col: 2 }
-    - { photo: 19.JPG, col: 1, span: 2 }
+    - { photo: 08-sit-still_2023_hp5.JPG, col: 1, span: 2 }
+    - { photo: 10.JPG, col: 1 }
+    - { photo: 05.JPG, col: 2 }
+    - { photo: 18.JPG, col: 1 }
+    - { photo: 14.JPG, col: 2 }
+    - { photo: 09-jubi.JPG, col: 1, span: 2 }
+    - { photo: 12.JPG, col: 1, span: 2 }
+    - { photo: 24.JPG, col: 1 }
+    - { photo: 13.JPG, col: 2 }
     - { photo: 20-pallavi_2023_hp5.JPG, col: 1 }
+    - { photo: 19.JPG, col: 2 }
+    - { photo: 17-jelly-400_2025.JPG, col: 2 }
+    - { photo: 11.JPG, col: 1 }
     - { photo: 21.JPG, col: 2 }
-    - { photo: 22.JPG, col: 1, span: 2 }
-    - { photo: 23.JPG, col: 1 }
-    - { photo: 24.JPG, col: 2 }
-    - { photo: 25.JPG, col: 1 }
+    - { photo: 22.JPG, col: 1 }
+  hidden: [15.JPG, 25.JPG, 23.JPG, 02-untitled_2023_hp5.JPG]
 
 people/Anele:
   desktop:
@@ -195,7 +188,7 @@ cars:
     - { photo: KESH9449.JPG, col: 1 }
     - { photo: scan-7-2.JPG, col: 2 }
     - { photo: zabrio.JPG, col: 1 }
-  hidden: [KESH9334.JPG, KESH9330.JPG]
+  hidden: [KESH9330.JPG, KESH9334.JPG]
 
 cars/720s:
   desktop:

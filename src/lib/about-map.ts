@@ -5,7 +5,7 @@ import { buildDotMap, lookupPlace, type MapPoint } from './photos/map';
 
 export type AboutItem =
   | { kind: 'place'; place: string; years: number; note?: string }
-  | { kind: 'work'; org: string; role?: string; dates?: string };
+  | { kind: 'work'; org: string; role?: string; dates?: string; sub?: boolean }; // sub: under its school
 
 // Tuning (viewBox units; the map is 1000 wide).
 const STEP = 9; // coarser than the photo map (6): a bolder dot matrix
@@ -32,10 +32,21 @@ export function buildAboutMap() {
   };
 
   for (const p of PLACES) add(p.place, { kind: 'place', place: p.place, years: p.years, note: p.note }, p);
+  // A role at a school (same logo as an Education entry, e.g. GT's print lab, UWC Africa Week, or an
+  // explicit `school`, e.g. Wreck Racing) is listed under that school in the tooltip.
+  const schools = new Set(RESUME.sections.flatMap((s) => (s.heading === 'Education' && 'entries' in s ? s.entries : [])));
+  const schoolLogos = new Set([...schools].map((e) => e.logo).filter(Boolean));
   for (const s of RESUME.sections)
     if ('entries' in s)
       for (const e of s.entries)
-        if (e.location) add(e.location, { kind: 'work', org: e.org, role: e.role ?? e.subtitle, dates: e.dates });
+        if (e.location)
+          add(e.location, {
+            kind: 'work',
+            org: e.org,
+            role: e.role ?? e.subtitle,
+            dates: e.dates,
+            sub: !schools.has(e) && (schoolLogos.has(e.school) || schoolLogos.has(e.logo)),
+          });
 
   const longest = Math.max(...PLACES.map((p) => p.years));
   const radiusOf = (T: number) => R_MAX * Math.sqrt(1 - TIME_SHARE + (TIME_SHARE * T) / longest);
