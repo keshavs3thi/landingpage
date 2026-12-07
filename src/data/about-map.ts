@@ -5,6 +5,9 @@
 // `years` drives the heatmap (src/lib/about-map.ts): the longer the stay, the bigger the patch and the
 // hotter its centre. Both are mostly fixed, with time deciding the last 25%, so short stays stay visible.
 // `note` is the place's tooltip line.
+// `tag` is the always-on map label (shown in capitals), and `callout` is where its leader line goes:
+// [dx, dy] from the dot to the line's elbow, in map viewBox units (the map is 1000 wide, y grows
+// downward). Negative dx puts the label to the left of the elbow. Aim each one at open ocean.
 
 // Dot sizes, in viewBox units, shared by the build (spacing around nodes) and the canvas renderer.
 export const DOTS = {
@@ -19,15 +22,17 @@ export interface Place {
   place: string; // places.yml key, or a display name when lat/lng are given here
   years: number; // time spent there
   note?: string; // e.g. "I grew up here"
+  tag?: string; // map label: city, country (city, state in the US); defaults to `place`
+  callout?: [dx: number, dy: number]; // leader line's elbow, relative to the dot
   lat?: number;
   lng?: number;
 }
 
 export const PLACES: Place[] = [
-  { place: 'SF Bay Area', years: 4, note: 'I’ve lived and worked here', lat: 37.6, lng: -122.0 },
-  { place: 'Atlanta, GA', years: 2, note: 'I’ve studied here' },
-  { place: 'Eindhoven, Netherlands', years: 0.5, note: 'I’ve studied here' },
-  { place: 'Stuttgart, Germany', years: 6 / 52, note: 'I’ve worked here' },
-  { place: 'Mbabane, eSwatini', years: 2, note: 'I went to school here' },
-  { place: 'New Delhi, India', years: 5, note: 'I grew up here' },
+  { place: 'SF Bay Area', years: 4, note: 'I’ve lived and worked here', lat: 37.6, lng: -122.0, tag: 'SF Bay Area, CA', callout: [-20, -18] },
+  { place: 'Atlanta, GA', years: 2, note: 'I’ve studied here', tag: 'Atlanta, GA', callout: [21, 37] },
+  { place: 'Eindhoven, Netherlands', years: 0.5, note: 'I’ve studied here', tag: 'Eindhoven, Netherlands', callout: [-39, 44] },
+  { place: 'Stuttgart, Germany', years: 6 / 52, note: 'I’ve worked here', tag: 'Stuttgart, Germany', callout: [-52, 52] },
+  { place: 'Mbabane, eSwatini', years: 2, note: 'I went to school here', tag: 'Mbabane, eSwatini', callout: [27, 32] },
+  { place: 'New Delhi, India', years: 5, note: 'I grew up here', tag: 'New Delhi, India', callout: [20, 122] },
 ];

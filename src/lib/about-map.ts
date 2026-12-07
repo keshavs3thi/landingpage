@@ -15,6 +15,9 @@ const MERGE = 8; // Eindhoven and Stuttgart (~13 apart) stay separate; Santa Cla
 const R_MAX = 60; // footprint radius of the longest stay
 const TIME_SHARE = 0.25;
 const COLOR_SHARE = 0.35;
+// Dots left off in the bottom-left corner (viewBox units), to clear room for the About text.
+const CLEAR_X = 80;
+const CLEAR_Y = 300;
 // Colour: a "time cone". The node's heat follows the same rule as the area, so every place peaks warm
 // and time decides the last COLOR_SHARE: peak = (1 - COLOR_SHARE) + COLOR_SHARE * T / T_max (1 = red).
 // A dot at distance d shows peak * (1 - (d / R)^2), fading to cold at the footprint's edge.
@@ -62,6 +65,9 @@ export function buildAboutMap() {
     step: STEP,
     merge: MERGE,
     snap: true,
+    // The South Pacific islands in the bottom-left corner (Fiji, Tonga, Samoa) are left off, so the
+    // About page's headshot and text have that whole stretch of ocean (see src/pages/about.astro).
+    omit: (d) => d.x < CLEAR_X && d.y > CLEAR_Y,
     radius: (items) => (isLived(items) ? 22 : 15),
     field,
     reach: (items) => radiusOf(years(items)),

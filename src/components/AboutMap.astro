@@ -2,7 +2,10 @@
 // About page map: places Keshav has lived, studied and worked, as a dot-matrix heatmap (time spent ->
 // patch size and colour; see src/lib/about-map.ts). Data: src/data/about-map.ts + src/data/resume.ts.
 //
-// Desktop (above 760px): the whole map; each place is a button whose tooltip lists what happened there.
+// Desktop (above 760px): the whole map. Each place has an always-on callout: a thin leader line from its
+// dot out into open ocean, ending in a flat line with the place's name on it (tag + callout in
+// src/data/about-map.ts). The callouts draw in on load. Hovering, focusing or tapping anywhere on one
+// (dot, line or label) expands it in place to list what happened there.
 // Phones: the map is too small at full width, so it runs as a slowly drifting ticker band at the top of the page, at a readable
 // size (hold to pause). Tapping it opens a full-screen explorer (src/scripts/about-explorer.ts) with
 // pinch-zoom, aim-assisted taps and a card that steps through every place.
@@ -12,7 +15,7 @@
 import MapArt from './MapArt.astro';
 import { buildAboutMap, isLived as lived, type AboutItem } from '../lib/about-map';
 import { SITE } from '../data/site';
-import { DOTS, dotRadius } from '../data/about-map';
+import { DOTS, PLACES, dotRadius } from '../data/about-map';
 
 const map = buildAboutMap();
 const { width: W, height: H, hotspots } = map;
@@ -24,6 +27,17 @@ const coreR = (h: (typeof hotspots)[number]) => Math.round(DOTS.node * dotRadius
 const cores = hotspots.map((h) => [h.x, h.y, coreR(h)] as [number, number, number]);
 const glows = hotspots.filter((h) => lived(h.items)).map(({ id, x, y, r }) => ({ id, x, y, r }));
 const plasma = SITE.aboutMapPlasma && map.heat.length > 0;
+// A place's callout: the leader line from its dot to the elbow (map units), and the label.
+const callout = (h: (typeof hotspots)[number]) => {
+  const first = h.items.find((i) => i.kind === 'place');
+  const place = first && PLACES.find((p) => p.place === first.place);
+  const [dx, dy] = place?.callout ?? [0, -24];
+  const len = Math.round(Math.hypot(dx, dy) * 100) / 100;
+  const angle = Math.round((Math.atan2(dy, dx) * 180) / Math.PI * 100) / 100;
+  // Near the bottom of the map the details open upward, so they never run past the page.
+  const up = h.y + dy > H * 0.7;
+  return { tag: place?.tag ?? h.name, left: dx < 0, up, style: `--dx:${dx};--dy:${dy};--len:${len};--a:${angle}deg` };
+};
 const describe = (h: (typeof hotspots)[number]) =>
   [h.name, ...notes(h.items), ...work(h.items).map((w) => [w.org, w.role, w.dates].filter(Boolean).join(', '))]
     .filter(Boolean)
@@ -41,32 +55,39 @@ const describe = (h: (typeof hotspots)[number]) =>
 >
   <!-- Desktop -->
   <figure class="about-map" data-about-map>
-    <div class="am-stage" style={`--ar:${W}/${H}`}>
+    <div class="am-stage" style={`--ar:${W}/${H};--w:${W}`}>
       <MapArt map={map} cores={cores} glows={glows} />
       {plasma && <canvas class="am-plasma" aria-hidden="true" />}
       {
-        hotspots.map((h) => (
-          <button
-            type="button"
-            class="am-spot"
-            style={`left:${pct(h.x, W)};top:${pct(h.y, H)}`}
-            data-tip={h.x < W * 0.2 ? 'start' : h.x > W * 0.8 ? 'end' : undefined}
-            data-spot={h.id}
-            aria-expanded="false"
-            aria-label={describe(h)}
-          >
-            <span class="am-tip" aria-hidden="true">
-              <span class="am-name">{h.name}</span>
-              {notes(h.items).map((n) => <span class="am-lived">{n}</span>)}
-              {work(h.items).map((w) => (
-                <span class:list={['am-work', { 'am-sub': w.sub }]}>
-                  <span class="am-org">{w.org}</span>
-                  {w.role && <span class="am-meta">{w.role}</span>}
+        hotspots.map((h, k) => {
+          const c = callout(h);
+          return (
+            <button
+              type="button"
+              class:list={['am-spot', { 'is-left': c.left, 'is-up': c.up }]}
+              style={`left:${pct(h.x, W)};top:${pct(h.y, H)};--i:${k};${c.style}`}
+              data-spot={h.id}
+              aria-expanded="false"
+              aria-label={describe(h)}
+            >
+              <span class="am-call" aria-hidden="true">
+                <span class="am-lead" />
+                <span class="am-label">
+                  <span class="am-tag">{c.tag}</span>
+                  <span class="am-detail">
+                    {notes(h.items).map((n) => <span class="am-lived">{n}</span>)}
+                    {work(h.items).map((w) => (
+                      <span class:list={['am-work', { 'am-sub': w.sub }]}>
+                        <span class="am-org">{w.org}</span>
+                        {w.role && <span class="am-meta">{w.role}</span>}
+                      </span>
+                    ))}
+                  </span>
                 </span>
-              ))}
-            </span>
-          </button>
-        ))
+              </span>
+            </button>
+          );
+        })
       }
     </div>
   </figure>
@@ -253,8 +274,18 @@ const describe = (h: (typeof hotspots)[number]) =>
     pointer-events: none;
   }
 
-  /* Hit targets over the SVG, positioned in % of the stage. */
+  /* The stage is a size container, so callouts can be laid out in map units: --u is one viewBox unit
+     (the map is --w units wide). */
+  .am-stage {
+    container-type: inline-size;
+  }
+
+  /* A place: a 32px hit circle on its dot. The callout hangs off its centre, and hovering any part of
+     it (line, label, expanded details) counts as hovering the place. */
   .am-spot {
+    --u: calc(100cqw / var(--w));
+    --lead: color-mix(in srgb, var(--text) 50%, transparent);
+    --t: var(--t-fast, 0.15s);
     position: absolute;
     width: 32px;
     height: 32px;
@@ -265,6 +296,7 @@ const describe = (h: (typeof hotspots)[number]) =>
     background: none;
     color: inherit;
     font: inherit;
+    text-align: left;
     cursor: pointer;
   }
 
@@ -272,32 +304,159 @@ const describe = (h: (typeof hotspots)[number]) =>
     outline-offset: 0;
   }
 
-  .am-tip {
+  .am-call {
     position: absolute;
-    z-index: 2;
     left: 50%;
-    bottom: calc(100% + 2px);
+    top: 50%;
+    width: 0;
+    height: 0;
+    transition: opacity 0.2s ease-out;
+  }
+
+  /* The leader: a 1px line from the dot to the elbow, drawn in the middle of a 16px-tall strip so the
+     whole line is easy to hover. The line starts just clear of the white node (--gap), not under it. */
+  .am-lead {
+    position: absolute;
+    left: 0;
+    top: -8px;
+    width: calc(var(--len) * var(--u));
+    height: 16px;
+    transform-origin: 0 50%;
+    transform: rotate(var(--a));
+    --gap: calc(8 * var(--u) + 2px);
+    background: linear-gradient(transparent calc(50% - 0.5px), var(--lead) 0 calc(50% + 0.5px), transparent 0)
+      100% 0 / calc(100% - var(--gap)) 100% no-repeat;
+  }
+
+  /* The label sits on the flat part of the line (its bottom border), which runs from the elbow away
+     from the dot. */
+  .am-label {
+    position: absolute;
+    left: calc(var(--dx) * var(--u));
+    top: calc(var(--dy) * var(--u));
+    display: block;
+    padding: 6px 2px 0; /* a little hover room above the text */
+    transform: translateY(-100%);
+  }
+
+  .am-spot.is-left .am-label {
+    transform: translate(-100%, -100%);
+  }
+
+  .am-tag {
+    position: relative;
+    display: block;
+    padding: 0 0 3px;
+    font-size: clamp(9px, 0.72cqw, 11px);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: color-mix(in srgb, var(--text) 78%, transparent);
+    transition: color var(--t) ease-out;
+  }
+
+  .am-tag::after {
+    content: '';
+    position: absolute;
+    left: -2px;
+    right: -2px;
+    bottom: 0;
+    height: 1px;
+    background: var(--lead);
+    transform-origin: 0 50%;
+    transition: background-color var(--t) ease-out;
+  }
+
+  .am-spot.is-left .am-tag::after {
+    transform-origin: 100% 50%;
+  }
+
+  /* Expanded: what happened there, under the line. */
+  .am-detail {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 2;
     display: flex;
     flex-direction: column;
     gap: 6px;
     width: max-content;
     max-width: min(280px, 70vw);
+    margin-top: 6px;
     padding: 8px 10px;
     font-size: 12px;
     line-height: 1.35;
-    text-align: left;
     color: var(--text);
     background: color-mix(in srgb, var(--bg) 92%, transparent);
     border: 1px solid var(--line);
     opacity: 0;
     pointer-events: none;
-    transform: translate(-50%, 3px);
+    transform: translateY(-3px);
     transition:
-      opacity var(--t-fast, 0.15s) ease-out,
-      transform var(--t-fast, 0.15s) ease-out;
+      opacity var(--t) ease-out,
+      transform var(--t) ease-out;
   }
 
-  /* Place name and tagline lead; the resume entries under them stay small. */
+  .am-spot.is-left .am-detail {
+    left: auto;
+    right: 0;
+  }
+
+  /* Opening upward: above the name, clear of it. */
+  .am-spot.is-up .am-detail {
+    top: auto;
+    bottom: 100%;
+    margin: 0 0 4px;
+    transform: translateY(3px);
+  }
+
+  .am-spot:is(:focus-visible, [aria-expanded='true']) {
+    z-index: 3;
+  }
+
+  .am-spot:is(:focus-visible, [aria-expanded='true']) .am-detail {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  .am-spot:is(:focus-visible, [aria-expanded='true']) .am-tag {
+    color: var(--text);
+  }
+
+  .am-spot:is(:focus-visible, [aria-expanded='true']) {
+    --lead: var(--text);
+  }
+
+  @media (hover: hover) {
+    .am-spot:hover {
+      z-index: 3;
+      --lead: var(--text);
+    }
+
+    .am-spot:hover .am-tag {
+      color: var(--text);
+    }
+
+    .am-spot:hover .am-detail {
+      opacity: 1;
+      pointer-events: auto;
+      transform: none;
+    }
+
+    /* The other callouts step back while one is open. */
+    .about-map:has(.am-spot:hover) .am-spot:not(:hover) .am-call {
+      opacity: 0.35;
+    }
+  }
+
+  .about-map:has(.am-spot[aria-expanded='true']) .am-spot:not([aria-expanded='true']) .am-call {
+    opacity: 0.35;
+  }
+
+  /* In the tooltip: the place's tagline leads; the resume entries under it stay small. */
   .am-name {
     font-size: 15px;
     font-weight: 600;
@@ -306,6 +465,10 @@ const describe = (h: (typeof hotspots)[number]) =>
   .am-lived {
     margin: -5px 0 4px;
     font-size: 14px;
+  }
+
+  .am-detail .am-lived {
+    margin-top: 0;
   }
 
   .am-meta {
@@ -324,41 +487,38 @@ const describe = (h: (typeof hotspots)[number]) =>
     border-left: 1px solid var(--line);
   }
 
-  .am-spot:focus-visible .am-tip,
-  .am-spot[aria-expanded='true'] .am-tip {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
+  /* Draw-in on load: each leader grows out of its dot, then the flat line runs out from the elbow and
+     the name fades up, place after place, west to east. Quick: done in about a second. */
+  @media (prefers-reduced-motion: no-preference) {
+    .am-lead {
+      animation: am-lead 0.28s cubic-bezier(0.3, 0, 0.2, 1) calc(0.15s + var(--i) * 0.07s) both;
+    }
 
-  @media (hover: hover) {
-    .am-spot:hover .am-tip {
-      opacity: 1;
-      transform: translate(-50%, 0);
+    .am-tag::after {
+      animation: am-shoulder 0.22s cubic-bezier(0.3, 0, 0.2, 1) calc(0.4s + var(--i) * 0.07s) both;
+    }
+
+    .am-tag {
+      animation: am-fade 0.25s ease-out calc(0.48s + var(--i) * 0.07s) both;
     }
   }
 
-  /* Near the edges the tooltip grows inward instead of past the edge. */
-  .am-spot[data-tip='start'] .am-tip {
-    left: 0;
+  @keyframes am-lead {
+    from {
+      transform: rotate(var(--a)) scaleX(0);
+    }
   }
 
-  .am-spot[data-tip='end'] .am-tip {
-    left: auto;
-    right: 0;
+  @keyframes am-shoulder {
+    from {
+      transform: scaleX(0);
+    }
   }
 
-  .am-spot[data-tip] .am-tip {
-    transform: translateY(3px);
-  }
-
-  .am-spot[data-tip]:focus-visible .am-tip,
-  .am-spot[data-tip][aria-expanded='true'] .am-tip {
-    transform: none;
-  }
-
-  @media (hover: hover) {
-    .am-spot[data-tip]:hover .am-tip {
-      transform: none;
+  @keyframes am-fade {
+    from {
+      opacity: 0;
+      translate: 0 2px;
     }
   }
 

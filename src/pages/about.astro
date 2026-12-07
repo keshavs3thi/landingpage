@@ -5,50 +5,60 @@ import Base from '../layouts/Base.astro';
 import AboutMap from '../components/AboutMap.astro';
 import { docTitle } from '../data/site';
 import { ABOUT } from '../data/about';
+import { buildAboutMap } from '../lib/about-map';
 import { withBase } from '../lib/url';
+
+// The map's width / height, so the stage can size itself to fit one screen.
+const { width, height } = buildAboutMap();
+const ratio = (width / height).toFixed(4);
 ---
 
 <Base title={docTitle('about')}>
-  <main class="stub about">
-    <div class="about-text">
-      {
-        ABOUT.headshot ? (
-          <img class="about-photo" src={withBase(ABOUT.headshot)} alt={ABOUT.headshotAlt} />
-        ) : (
-          <div class="about-photo is-placeholder" role="img" aria-label="Headshot placeholder">
-            <span>Headshot</span>
-          </div>
-        )
-      }
-      <h1>About</h1>
-      <div class="about-bio">{ABOUT.bio.map((p) => <p>{p}</p>)}</div>
-    </div>
-    <div class="about-map-wrap">
-      <AboutMap />
+  <main class="stub about" style={`--map-ratio:${ratio}`}>
+    <div class="about-stage">
+      <div class="about-map-wrap">
+        <AboutMap />
+      </div>
+      <div class="about-text">
+        {
+          ABOUT.headshot ? (
+            <img class="about-photo" src={withBase(ABOUT.headshot)} alt={ABOUT.headshotAlt} />
+          ) : (
+            <div class="about-photo is-placeholder" role="img" aria-label="Headshot placeholder">
+              <span>Headshot</span>
+            </div>
+          )
+        }
+        <h1>About</h1>
+        <div class="about-bio">{ABOUT.bio.map((p) => <p>{p}</p>)}</div>
+      </div>
     </div>
   </main>
 </Base>
 
 <style>
-  /* Phones: map ticker on top, headshot + text below. Wider: text and headshot bottom-left, the map
-     to their right, sized so the whole page fits one screen. */
+  /* Phones: map ticker on top, headshot + text below. Above 760px the map fills the screen, with the
+     headshot and text drawn on it in the empty South Pacific. */
   .about {
+    justify-content: center;
+  }
+
+  .about-stage {
+    position: relative;
+    container: about-stage / inline-size;
     display: grid;
     grid-template-columns: minmax(0, 1fr); /* the phone ticker's long track must not widen the page */
-    grid-template-rows: 1fr auto;
     gap: 40px;
   }
 
   .about-map-wrap {
-    grid-row: 1;
-    align-self: center;
     min-width: 0;
   }
 
   .about-text {
-    grid-row: 2;
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
     gap: 20px;
   }
 
@@ -58,8 +68,7 @@ import { withBase } from '../lib/url';
 
   .about-photo {
     display: block;
-    width: 100%;
-    max-width: 180px;
+    width: 140px;
     aspect-ratio: 4 / 5;
     object-fit: cover;
   }
@@ -91,40 +100,69 @@ import { withBase } from '../lib/url';
      under both. */
   @media (max-width: 760px) {
     .about {
-      gap: 16px;
+      justify-content: flex-start;
       padding-top: 8px;
     }
 
-    .about-map-wrap {
-      align-self: start;
+    .about-stage {
+      gap: 16px;
     }
 
     .about-text {
       grid-template-columns: 120px minmax(0, 1fr);
-      align-items: end;
       column-gap: 16px;
+    }
+
+    .about-photo {
+      width: 100%;
     }
   }
 
-  @media (min-width: 900px) {
+  /* Wider: the map spans the full width, capped so its height still fits between the nav and the
+     bottom of the screen, so the page never scrolls. The headshot and text are drawn on the map, in
+     the empty South Pacific (bottom-left), at every size. Everything is in cqw (1% of the map's width)
+     so it scales with the map and stays in the ocean: from the map's left edge (the islands there are
+     left off the map; see CLEAR_X in src/lib/about-map.ts) to South America (from 27.5% across), with
+     the heading and bio below Mexico (the bottom half). The headshot may reach higher: the water left
+     of the Bay Area's heat (to 12.9% across) is open from about 27% down. */
+  @media (min-width: 761px) {
     .about {
-      grid-template-columns: minmax(14em, 1fr) minmax(0, 2.2fr);
-      grid-template-rows: 1fr;
-      align-items: end;
-      gap: clamp(32px, 4vw, 72px);
+      padding-inline: 0;
     }
 
-    .about-text,
-    .about-map-wrap {
-      grid-row: 1;
+    .about-stage {
+      width: min(100%, (100svh - var(--banner-h) - var(--nav-h) - 2 * var(--pad)) * var(--map-ratio));
+      margin-inline: auto;
     }
 
-    .about-map-wrap {
-      align-self: center;
-      justify-self: end;
-      width: 100%;
-      /* The map is about 1.9x as wide as it is tall: cap its width so its height fits the screen. */
-      max-width: min(1000px, calc((100svh - var(--banner-h) - var(--nav-h) - 2 * var(--pad)) * 1.8));
+    .about-text {
+      position: absolute;
+      left: 3cqw;
+      bottom: 0.5cqw;
+      width: 24cqw;
+      column-gap: 1.6cqw;
+      row-gap: 1.8cqw;
+    }
+
+    .about-photo {
+      width: 8.5cqw;
+    }
+
+    .about-text h1 {
+      font-size: 4.8cqw;
+    }
+
+    .about-photo.is-placeholder span {
+      font-size: clamp(10px, 0.9cqw, 13px);
+    }
+
+    .about-bio {
+      gap: 0.8em;
+    }
+
+    .about-bio p {
+      font-size: clamp(13px, 1.25cqw, 20px);
+      line-height: 1.45;
     }
   }
 </style>

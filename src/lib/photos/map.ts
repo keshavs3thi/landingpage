@@ -205,6 +205,7 @@ export interface DotMapOptions<T> {
   // closer than this are nudged outward to this distance, so nothing overlaps the node.
   node?: (items: T[]) => number;
   snap?: boolean; // move each hotspot onto its nearest matrix dot
+  omit?: (dot: { x: number; y: number }) => boolean; // leave these matrix dots off (e.g. to clear room for text)
 }
 
 const HALO_LEVELS = 5;
@@ -218,6 +219,7 @@ export function buildDotMap<T>(points: MapPoint<T>[], opts: DotMapOptions<T> = {
     reach = () => Infinity,
     node,
     snap = false,
+    omit,
   } = opts;
   const w = worldFor(step);
 
@@ -278,7 +280,8 @@ export function buildDotMap<T>(points: MapPoint<T>[], opts: DotMapOptions<T> = {
   const lit: { x: number; y: number }[][] = Array.from({ length: HALO_LEVELS }, () => []);
   const unlit: World['dots'] = [];
   const heat: DotMap<T>['heat'] = [];
-  const dots = node ? makeRoom(w.dots, hotspots, node) : w.dots;
+  const kept = omit ? w.dots.filter((d) => !omit(d)) : w.dots;
+  const dots = node ? makeRoom(kept, hotspots, node) : kept;
   for (const d of dots) {
     let light = 0;
     let spot = -1;
