@@ -1,0 +1,14 @@
+---
+// A labelled empty frame where an asset will go. Rendered only while the page shows placeholders.
+import type { Slot } from '../../data/work/types';
+
+interface Props {
+  slot: Slot;
+}
+const { slot } = Astro.props;
+---
+
+<div class="wk-slot" style={`aspect-ratio:${slot.ratio ?? '4 / 3'}`} role="img" aria-label={`Placeholder: ${slot.label}`}>
+  <span class="wk-slot-label">{slot.label}</span>
+  {slot.note && <span class="wk-slot-note">{slot.note}</span>}
+</div>

@@ -1,0 +1,97 @@
+---
+// A process book as one continuous scroll: hero, then the project's blocks (src/data/work/<id>.ts),
+// with a section index on wide screens and a lightbox for galleries. Kept out of search results while
+// the project's landing status (src/data/projects.ts) is still "soon".
+import Base from '../../layouts/Base.astro';
+import Blocks from '../../components/work/Blocks.astro';
+import '../../styles/work.css';
+import { WORK } from '../../data/work';
+import type { WorkPage } from '../../data/work/types';
+import { PROJECTS } from '../../data/projects';
+import { docTitle } from '../../data/site';
+import { withBase } from '../../lib/url';
+
+export function getStaticPaths() {
+  return WORK.map((page) => ({ params: { slug: page.id }, props: { page } }));
+}
+
+interface Props {
+  page: WorkPage;
+}
+const { page } = Astro.props;
+const live = PROJECTS.find((p) => p.id === page.id)?.status === 'live';
+const sections = page.blocks.flatMap((b) => (b.type === 'section' ? [{ id: b.id, label: b.label }] : []));
+const facts = page.facts.map(([k, v]) => [k, Array.isArray(v) ? v : [v]] as const);
+---
+
+<Base title={docTitle(page.title.toLowerCase())} description={page.summary} noindex={!live}>
+  <main class="wk" style={`--accent:${page.accent}`}>
+    <section class="wk-hero">
+      <div class="wk-hero-text">
+        <p class="wk-eyebrow">{page.category} · {page.year}</p>
+        <h1>{page.title}</h1>
+        <p class="wk-summary">{page.summary}</p>
+        <dl class="wk-facts">
+          {
+            facts.map(([k, v]) => (
+              <div>
+                <dt>{k}</dt>
+                {v.map((x) => (
+                  <dd>{x}</dd>
+                ))}
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+      <div class="wk-hero-media">
+        <img
+          src={withBase(page.hero.src)}
+          srcset={page.hero.srcSmall
+            ? `${withBase(page.hero.srcSmall)} 800w, ${withBase(page.hero.src)} ${page.hero.width}w`
+            : undefined}
+          sizes="(max-width: 900px) 80vw, 45vw"
+          width={page.hero.width}
+          height={page.hero.height}
+          alt={page.hero.alt}
+          fetchpriority="high"
+        />
+      </div>
+    </section>
+
+    <nav class="wk-rail" aria-label="Sections">
+      <ol>
+        {
+          sections.map((s) => (
+            <li>
+              <a href={`#${s.id}`} data-rail={s.id}>
+                {s.label}
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+
+    <div class="wk-body">
+      <Blocks blocks={page.blocks} showPlaceholders={page.showPlaceholders} />
+    </div>
+
+    <footer class="wk-foot">
+      <a href={withBase('/')}><span aria-hidden="true">←</span> Home</a>
+      <a href="#">Back to top <span aria-hidden="true">↑</span></a>
+    </footer>
+
+    <dialog class="wk-lightbox" data-lightbox aria-label="Image viewer">
+      <img data-lb-img alt="" />
+      <p class="wk-lb-caption" data-lb-caption></p>
+      <button type="button" class="wk-lb-btn wk-lb-close" data-lb-close aria-label="Close">✕</button>
+      <button type="button" class="wk-lb-btn wk-lb-prev" data-lb-prev aria-label="Previous image">‹</button>
+      <button type="button" class="wk-lb-btn wk-lb-next" data-lb-next aria-label="Next image">›</button>
+    </dialog>
+  </main>
+</Base>
+
+<script>
+  import '../../scripts/work';
+</script>

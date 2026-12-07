@@ -24,3 +24,6 @@ photos/people/
 
 # Personal tracker for ideas and future plans
 NEXT-STEPS.md
+
+# InDesign packages for process books (.indd, .idml, Links/, fonts): source material only, too large to commit
+process-books-src/

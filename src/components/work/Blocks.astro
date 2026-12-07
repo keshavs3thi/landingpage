@@ -1,0 +1,312 @@
+---
+// Renders a process book's blocks (src/data/work/types.ts) in order. Styles: src/styles/work.css.
+// Behaviour (pinned sequences, lightbox): src/scripts/work.ts.
+import { getImage, Picture } from 'astro:assets';
+import Slot from './Slot.astro';
+import type { Block, Img } from '../../data/work/types';
+
+interface Props {
+  blocks: Block[];
+  showPlaceholders: boolean;
+}
+const { blocks, showPlaceholders } = Astro.props;
+
+// Large versions for the lightbox.
+const full = new Map<Img, string>();
+for (const b of blocks)
+  if (b.type === 'gallery')
+    for (const img of b.images)
+      full.set(img, (await getImage({ src: img.src, width: Math.min(1800, img.src.width), format: 'webp', quality: 82 })).src);
+
+const widths = (w: number, sizes = [480, 800, 1200, 1600, 2400]) => sizes.filter((x) => x <= w).concat(w < 480 ? [w] : []);
+const COL = '(max-width: 1240px) calc(100vw - 40px), 1160px';
+const HALF = '(max-width: 900px) calc(100vw - 40px), 580px';
+
+let n = 0;
+const sectionNo = () => String(++n).padStart(2, '0');
+const pct = (v: number) => `${v}%`;
+// The balls image is 2400 x 1553: a circle r% of its width is r * 2400 / 1553 % of its height.
+const spotVars = (s: { x: number; y: number; r: number }, ratio: number) =>
+  `--bx:${pct(s.x)};--by:${pct(s.y)};--rx:${pct(s.r)};--ry:${pct(Math.round(s.r * ratio * 100) / 100)}`;
+---
+
+{
+  blocks.map((b) => {
+    switch (b.type) {
+      case 'section':
+        return (
+          <header class="wk-sec" id={b.id} data-section={b.label}>
+            <p class="wk-eyebrow">
+              <span class="wk-num">{sectionNo()}</span> {b.label}
+            </p>
+            <h2>{b.title}</h2>
+            {b.intro && <p class="wk-intro">{b.intro}</p>}
+          </header>
+        );
+
+      case 'prose':
+        return (
+          <div class="wk-prose wk-reveal">
+            {b.text.map((t) => (
+              <p>{t}</p>
+            ))}
+          </div>
+        );
+
+      case 'quote':
+        return (
+          <figure class:list={['wk-quote wk-reveal', { 'has-label': b.label }]}>
+            {b.label && <figcaption class="wk-eyebrow">{b.label}</figcaption>}
+            <blockquote>
+              <p>{b.text}</p>
+            </blockquote>
+            {b.follow && (
+              <div class="wk-quote-follow">
+                {b.follow.map((t) => (
+                  <p>{t}</p>
+                ))}
+              </div>
+            )}
+          </figure>
+        );
+
+      case 'timeline':
+        return (
+          <ol class="wk-timeline wk-reveal" aria-label="Project timeline">
+            {b.phases.map((p) => (
+              <li class:list={{ 'is-future': p.future }}>
+                <p class="wk-phase">
+                  {p.href ? <a href={p.href}>{p.name}</a> : p.name}
+                  <span>{p.duration}</span>
+                </p>
+                <ul>
+                  {p.items.map((i) => (
+                    <li>{i}</li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        );
+
+      case 'stat':
+        return (
+          <div class="wk-stat wk-reveal">
+            <p class="wk-stat-value">{b.value}</p>
+            <p class="wk-stat-text">{b.text}</p>
+            {b.source && <p class="wk-source">Source: {b.source}</p>}
+          </div>
+        );
+
+      case 'sequence':
+        return (
+          <div class="wk-seq" data-seq>
+            <figure class="wk-seq-media">
+              <Picture src={b.image.src} alt={b.image.alt} formats={['avif', 'webp']} widths={widths(b.image.src.width, [480, 800, 1200])} sizes={HALF} />
+              {b.image.caption && <figcaption>{b.image.caption}</figcaption>}
+            </figure>
+            <ol class="wk-seq-steps">
+              {b.steps.map((s, i) => (
+                <li class:list={['wk-step', { 'is-active': i === 0 }]} data-step>
+                  <p class="wk-eyebrow">{s.label}</p>
+                  {s.text?.map((t) => (
+                    <p class="wk-step-text">{t}</p>
+                  ))}
+                  {s.chips && (
+                    <ul class="wk-chips">
+                      {s.chips.map((c) => (
+                        <li>{c}</li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </div>
+        );
+
+      case 'gallery':
+        return (
+          <div class="wk-gallery-wrap">
+            {b.title && <p class="wk-eyebrow">{b.title}</p>}
+            <ul class="wk-gallery" data-gallery>
+              {b.images.map((img) => (
+                <li>
+                  <button type="button" class="wk-thumb" data-full={full.get(img)} data-alt={img.alt} aria-label={`Enlarge: ${img.alt}`}>
+                    <Picture src={img.src} alt="" formats={['avif', 'webp']} widths={widths(img.src.width, [320, 640])} sizes="(max-width: 700px) 45vw, 280px" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+
+      case 'chips':
+        return (
+          <div class="wk-chips-wrap wk-reveal">
+            {b.label && <p class="wk-eyebrow">{b.label}</p>}
+            <ul class="wk-chips">
+              {b.items.map((c) => (
+                <li>{c}</li>
+              ))}
+            </ul>
+          </div>
+        );
+
+      case 'cards':
+        return (
+          <ul class="wk-cards wk-reveal" style={`--cols:${b.columns ?? 3}`}>
+            {b.items.map((c) => (
+              <li class="wk-card">
+                {c.slot && showPlaceholders && <Slot slot={c.slot} />}
+                {c.kicker && <p class="wk-card-kicker">{c.kicker}</p>}
+                <h3>{c.title}</h3>
+                {c.lead && <p class="wk-card-lead">{c.lead}</p>}
+                {c.text && <p class="wk-card-text">{c.text}</p>}
+                {c.points && (
+                  <ul class="wk-card-points">
+                    {c.points.map((p) => (
+                      <li>{p}</li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ul>
+        );
+
+      case 'numbered':
+        return (
+          <ol class="wk-numbered wk-reveal">
+            {b.items.map((t) => (
+              <li>{t}</li>
+            ))}
+          </ol>
+        );
+
+      case 'image':
+        return (
+          <figure class:list={['wk-image wk-reveal', { 'is-bleed': b.bleed }]}>
+            <Picture
+              src={b.image.src}
+              alt={b.image.alt}
+              formats={['avif', 'webp']}
+              widths={widths(b.image.src.width)}
+              sizes={b.bleed ? '100vw' : COL}
+            />
+            {b.image.caption && <figcaption>{b.image.caption}</figcaption>}
+          </figure>
+        );
+
+      case 'figure':
+        return (
+          <div class="wk-figure wk-reveal">
+            <div class="wk-figure-text">
+              {b.label && <p class="wk-eyebrow">{b.label}</p>}
+              {b.text.map((t) => (
+                <p>{t}</p>
+              ))}
+            </div>
+            <Picture src={b.image.src} alt={b.image.alt} formats={['avif', 'webp']} widths={widths(b.image.src.width)} sizes={COL} />
+          </div>
+        );
+
+      case 'balls': {
+        const ratio = b.image.src.width / b.image.src.height;
+        return (
+          <div class="wk-balls" data-seq>
+            <figure class="wk-balls-media" data-spot-fig style={spotVars(b.balls[0].spot, ratio)}>
+              <Picture src={b.image.src} alt={b.image.alt} formats={['avif', 'webp']} widths={widths(b.image.src.width, [800, 1200, 1600])} sizes={HALF} />
+              <span class="wk-balls-dim" aria-hidden="true" />
+            </figure>
+            <ol class="wk-seq-steps">
+              {b.balls.map((ball, i) => (
+                <li class:list={['wk-step wk-ball', { 'is-active': i === 0 }]} data-step data-spot={spotVars(ball.spot, ratio)} style={`--ball:${ball.color}`}>
+                  <p class="wk-ball-name">
+                    <span class="wk-swatch" aria-hidden="true" />
+                    {ball.name}
+                  </p>
+                  <dl class="wk-specs">
+                    <div>
+                      <dt>Colour</dt>
+                      <dd>{ball.colorName}</dd>
+                    </div>
+                    <div>
+                      <dt>Durometer</dt>
+                      <dd>
+                        {ball.durometer}A ({ball.hardness})
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Bounce</dt>
+                      <dd>
+                        {ball.bounce}
+                        <span class="wk-meter" style={`--v:${ball.bounceLevel / 4}`} aria-hidden="true" />
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Surface texture</dt>
+                      <dd>{ball.texture}</dd>
+                    </div>
+                  </dl>
+                  {ball.note && <p class="wk-ball-note">{ball.note}</p>}
+                  {showPlaceholders && ball.slots && (
+                    <div class="wk-ball-slots">
+                      {ball.slots.map((s) => (
+                        <Slot slot={s} />
+                      ))}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </div>
+        );
+      }
+
+      case 'durometer':
+        return (
+          <figure class="wk-duro wk-reveal">
+            {b.label && <figcaption class="wk-eyebrow">{b.label}</figcaption>}
+            <div class="wk-duro-scale">
+              <div class="wk-duro-bar" aria-hidden="true" />
+              {Array.from({ length: b.max / 10 + 1 }, (_, i) => (
+                <span
+                  class:list={['wk-duro-tick', { 'is-first': i === 0, 'is-last': i === b.max / 10 }]}
+                  style={`--at:${(i * 10) / b.max}`}
+                >
+                  {i * 10}A
+                </span>
+              ))}
+              {[...b.balls]
+                .sort((a, z) => a.durometer - z.durometer)
+                .map((ball, i) => (
+                  <span class:list={['wk-duro-mark', { 'is-low': i % 2 }]} style={`--at:${ball.durometer / b.max};--ball:${ball.color}`}>
+                    <span class="wk-duro-dot" aria-hidden="true" />
+                    <span class="wk-duro-name">
+                      {ball.name} <span>{ball.durometer}A</span>
+                    </span>
+                  </span>
+                ))}
+            </div>
+            <p class="wk-duro-ends" aria-hidden="true">
+              <span>Softer</span>
+              <span>Harder</span>
+            </p>
+          </figure>
+        );
+
+      case 'slots':
+        return showPlaceholders ? (
+          <div class={`wk-slots is-${b.layout}`}>
+            {b.label && <p class="wk-eyebrow">{b.label}</p>}
+            <div class="wk-slots-row">
+              {b.slots.map((s) => (
+                <Slot slot={s} />
+              ))}
+            </div>
+          </div>
+        ) : null;
+    }
+  })
+}

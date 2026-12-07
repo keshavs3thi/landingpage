@@ -1,0 +1,1108 @@
+/* Process book pages (/work/<id>/). Dark site base, one project accent (--accent, set on .wk), text in a
+   ~65ch column with wide media between. Tokens: tokens.css. Markup: components/work/Blocks.astro. */
+
+@property --bx {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 50%;
+}
+@property --by {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 50%;
+}
+@property --rx {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 10%;
+}
+@property --ry {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 15%;
+}
+
+.wk {
+  --col: 1160px;
+  --text-col: 40rem;
+  --panel: color-mix(in srgb, var(--accent) 10%, var(--base-bg));
+  --panel-line: color-mix(in srgb, var(--accent) 28%, var(--base-bg));
+  --gap-section: clamp(96px, 14vw, 180px);
+  --top: calc(var(--banner-h) + var(--nav-h) + 24px); /* where pinned media sits */
+}
+
+.wk-body,
+.wk-hero,
+.wk-foot {
+  width: min(var(--col), 100% - 2 * var(--pad));
+  margin-inline: auto;
+}
+
+/* Vertical rhythm between blocks. Scoped under .wk so it outranks each block's own `margin: 0`. */
+.wk .wk-body > * + * {
+  margin-top: clamp(40px, 6vw, 72px);
+}
+
+.wk .wk-body > .wk-sec {
+  margin-top: var(--gap-section);
+}
+
+/* A section heading sits a little closer to its first block. */
+.wk .wk-body > .wk-sec + * {
+  margin-top: clamp(32px, 4vw, 48px);
+}
+
+.wk h1,
+.wk h2,
+.wk h3 {
+  margin: 0;
+  font-weight: var(--display-weight);
+}
+
+.wk p {
+  margin: 0;
+}
+
+.wk-eyebrow {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.wk-num {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  margin-right: 0.6em;
+}
+
+/* ---- hero ----------------------------------------------------------------------------------------- */
+
+.wk-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 64px);
+  min-height: calc(100svh - var(--banner-h) - var(--nav-h));
+  padding-block: clamp(24px, 4vw, 48px);
+}
+
+.wk-hero h1 {
+  font-size: clamp(56px, 9vw, 132px);
+  letter-spacing: var(--display-tracking);
+  line-height: 0.92;
+  margin: 12px 0 28px;
+}
+
+.wk-summary {
+  max-width: 34em;
+  font-size: clamp(16px, 1.3vw, 19px);
+  line-height: var(--leading-prose);
+  color: color-mix(in srgb, var(--text) 86%, transparent);
+}
+
+.wk-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 56px;
+  margin: 36px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.wk-facts dt {
+  margin-bottom: 6px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.wk-facts dd {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.wk-hero-media {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+/* A soft pool of the accent under the render, like the landing page's spotlight. */
+.wk-hero-media::before {
+  content: '';
+  position: absolute;
+  inset: 8% 4%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 30%, transparent), transparent);
+  filter: blur(20px);
+}
+
+.wk-hero-media img {
+  position: relative;
+  width: min(100%, 560px);
+  height: auto;
+  filter: drop-shadow(0 40px 40px rgb(0 0 0 / 0.45));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wk-hero-media img {
+    animation: wk-float 7s ease-in-out infinite;
+  }
+}
+
+@keyframes wk-float {
+  50% {
+    transform: translateY(-12px) rotate(-1.5deg);
+  }
+}
+
+/* ---- section heads and text ----------------------------------------------------------------------- */
+
+.wk-sec {
+  max-width: 52rem;
+  scroll-margin-top: var(--top);
+}
+
+.wk-sec h2 {
+  margin-top: 14px;
+  font-size: clamp(32px, 4.6vw, 60px);
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.wk-intro {
+  margin-top: 16px;
+  font-size: clamp(17px, 1.4vw, 20px);
+  color: var(--text-muted);
+}
+
+.wk-prose {
+  max-width: var(--text-col);
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+  font-size: clamp(17px, 1.35vw, 20px);
+  line-height: var(--leading-prose);
+}
+
+.wk-quote {
+  margin: 0;
+  max-width: 54rem;
+}
+
+.wk-quote blockquote {
+  margin: 0;
+}
+
+.wk-quote.has-label blockquote {
+  margin-top: 16px;
+}
+
+.wk-quote blockquote p {
+  font-size: clamp(24px, 3vw, 40px);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.wk-quote-follow {
+  margin-top: 20px;
+  padding-left: 18px;
+  border-left: 2px solid var(--accent);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  font-size: clamp(17px, 1.5vw, 21px);
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--text) 86%, transparent);
+}
+
+/* ---- timeline -------------------------------------------------------------------------------------- */
+
+.wk-timeline {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wk-timeline > li {
+  position: relative;
+  padding-top: 22px;
+  border-top: 1px solid var(--accent);
+}
+
+.wk-timeline > li::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.wk-timeline > li.is-future {
+  border-top-style: dashed;
+  border-top-color: var(--text-muted);
+}
+
+.wk-timeline > li.is-future::before {
+  background: var(--base-bg);
+  border: 1px solid var(--text-muted);
+}
+
+.wk-phase {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px !important;
+  font-weight: 600;
+}
+
+.wk-phase a {
+  text-decoration-color: color-mix(in srgb, var(--text) 35%, transparent);
+  text-underline-offset: 3px;
+}
+
+.wk-phase span {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.wk-timeline ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: color-mix(in srgb, var(--text) 82%, transparent);
+}
+
+.is-future ul {
+  color: var(--text-muted);
+}
+
+/* ---- stat ------------------------------------------------------------------------------------------ */
+
+.wk-stat {
+  display: grid;
+  grid-template-columns: auto minmax(0, 26rem);
+  justify-content: start;
+  align-items: end;
+  gap: 12px 40px;
+}
+
+.wk-stat-value {
+  font-size: clamp(72px, 13vw, 180px);
+  font-weight: 600;
+  letter-spacing: -0.06em;
+  line-height: 0.85;
+  color: var(--accent);
+}
+
+.wk-stat-text {
+  font-size: clamp(18px, 1.6vw, 22px);
+  line-height: 1.35;
+}
+
+.wk-source {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ---- pinned sequences (problem; the four balls) ---------------------------------------------------- */
+
+.wk-seq,
+.wk-balls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(32px, 5vw, 80px);
+  align-items: start;
+}
+
+.wk-seq-media,
+.wk-balls-media {
+  position: sticky;
+  top: var(--top);
+  margin: 0;
+}
+
+.wk-seq-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: calc(100svh - var(--top) - 56px);
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.wk-seq-media figcaption,
+.wk-image figcaption {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.wk-seq-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wk-step {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  min-height: 70svh;
+  padding-block: 8svh;
+}
+
+.wk-step-text {
+  font-size: clamp(20px, 2vw, 28px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+/* With JS, only the step at the middle of the screen is at full strength. */
+.wk-js .wk-step {
+  opacity: 0.28;
+  transition: opacity 0.4s var(--ease);
+}
+
+.wk-js .wk-step.is-active {
+  opacity: 1;
+}
+
+.wk-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wk-chips li {
+  padding: 8px 14px;
+  font-size: 15px;
+  line-height: 1.25;
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: 999px;
+}
+
+.wk-chips-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* The balls: a spotlight (an ellipse hole in a dark veil) follows the active ball. */
+.wk-balls-media {
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.wk-balls-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.wk-balls-dim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse var(--rx) var(--ry) at var(--bx) var(--by),
+    transparent 0 88%,
+    rgb(12 12 12 / 0.62) 112%
+  );
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    --bx 0.6s var(--ease),
+    --by 0.6s var(--ease),
+    --rx 0.6s var(--ease),
+    --ry 0.6s var(--ease),
+    opacity 0.4s;
+}
+
+.wk-js .wk-balls-dim {
+  opacity: 1;
+}
+
+.wk-ball-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: clamp(30px, 3.4vw, 44px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.wk-swatch {
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
+  background: var(--ball);
+}
+
+.wk-specs {
+  display: grid;
+  gap: 12px;
+  margin: 8px 0 0;
+}
+
+.wk-specs > div {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.wk-specs dt {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding-top: 3px;
+}
+
+.wk-specs dd {
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* Bounce, 0 (held) to 4 (wild). */
+.wk-meter {
+  display: block;
+  width: 120px;
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--ball) calc(var(--v) * 100%), var(--line) 0);
+}
+
+.wk-ball-note {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.wk-ball-slots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 420px;
+}
+
+/* ---- gallery and lightbox -------------------------------------------------------------------------- */
+
+.wk-gallery-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wk-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 40vw), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wk-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #fff; /* product shots are cut out on white */
+  cursor: zoom-in;
+}
+
+.wk-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.35s var(--ease);
+}
+
+@media (hover: hover) {
+  .wk-thumb:hover img {
+    transform: scale(1.04);
+  }
+}
+
+.wk-lightbox {
+  width: 100vw;
+  height: 100svh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 56px 72px;
+  border: 0;
+  background: rgb(10 10 10 / 0.94);
+  color: var(--text);
+}
+
+.wk-lightbox[open] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  gap: 16px;
+}
+
+.wk-lightbox::backdrop {
+  background: transparent;
+}
+
+.wk-lightbox img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.wk-lb-caption {
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.wk-lb-btn {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font: inherit;
+  font-size: 22px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--base-bg) 80%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.wk-lb-close {
+  top: 12px;
+  right: 12px;
+  font-size: 16px;
+}
+
+.wk-lb-prev,
+.wk-lb-next {
+  top: 50%;
+  translate: 0 -50%;
+}
+
+.wk-lb-prev {
+  left: 12px;
+}
+
+.wk-lb-next {
+  right: 12px;
+}
+
+/* ---- cards, numbered list, images ------------------------------------------------------------------ */
+
+.wk-cards {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: clamp(20px, 2.4vw, 32px);
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: 10px;
+}
+
+.wk-card .wk-slot {
+  width: 96px;
+  margin-bottom: 4px;
+}
+
+.wk-card-kicker {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.wk-card h3 {
+  font-size: clamp(19px, 1.6vw, 22px);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.wk-card-lead {
+  font-size: clamp(17px, 1.4vw, 19px);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.wk-card-text,
+.wk-card-points {
+  font-size: 15px;
+  line-height: var(--leading-prose);
+  color: color-mix(in srgb, var(--text) 78%, transparent);
+}
+
+.wk-card-points {
+  margin: 0;
+  padding-left: 1.1em;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wk-numbered {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: wk;
+  max-width: 52rem;
+}
+
+.wk-numbered li {
+  counter-increment: wk;
+  display: grid;
+  grid-template-columns: clamp(56px, 7vw, 96px) minmax(0, 1fr);
+  align-items: baseline;
+  padding: clamp(18px, 2.4vw, 28px) 0;
+  border-top: 1px solid var(--line);
+  font-size: clamp(19px, 1.8vw, 26px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.wk-numbered li::before {
+  content: counter(wk, decimal-leading-zero);
+  font-size: 0.75em;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.wk-image {
+  margin-inline: 0;
+  margin-bottom: 0;
+}
+
+.wk-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+/* Full-bleed: out of the column to the screen edges, at most one screen tall. */
+.wk-image.is-bleed {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+}
+
+.wk-image.is-bleed img {
+  max-height: 100svh;
+  object-fit: cover;
+  border-radius: 0;
+}
+
+.wk-image.is-bleed figcaption {
+  width: min(var(--col), 100% - 2 * var(--pad));
+  margin-inline: auto;
+}
+
+.wk-figure {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+}
+
+.wk-figure-text {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 16px;
+  line-height: var(--leading-prose);
+}
+
+.wk-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+/* ---- durometer scale ------------------------------------------------------------------------------- */
+
+.wk-duro {
+  margin: 0;
+  max-width: 52rem;
+}
+
+.wk-duro-scale {
+  position: relative;
+  height: 128px;
+  margin: 18px 0 8px;
+}
+
+.wk-duro-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 62px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--text) 18%, transparent), color-mix(in srgb, var(--text) 60%, transparent));
+}
+
+.wk-duro-tick {
+  position: absolute;
+  top: 74px;
+  left: calc(var(--at) * 100%);
+  translate: -50% 0;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.wk-duro-tick.is-first {
+  translate: 0 0;
+}
+
+.wk-duro-tick.is-last {
+  translate: -100% 0;
+}
+
+.wk-duro-mark {
+  position: absolute;
+  top: 0;
+  left: calc(var(--at) * 100%);
+  height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  translate: -50% 0;
+}
+
+.wk-duro-dot {
+  order: 2;
+  width: 14px;
+  height: 14px;
+  margin-bottom: -5px;
+  border-radius: 50%;
+  background: var(--ball);
+  box-shadow: 0 0 0 3px var(--base-bg);
+}
+
+.wk-duro-name {
+  order: 1;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.wk-duro-name span {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+/* Every other label hangs below the bar so close values don't collide. */
+.wk-duro-mark.is-low {
+  top: 57px;
+  justify-content: flex-start;
+}
+
+.wk-duro-mark.is-low .wk-duro-dot {
+  order: 1;
+  margin: 0;
+}
+
+.wk-duro-mark.is-low .wk-duro-name {
+  order: 2;
+  margin: 30px 0 0;
+}
+
+.wk-duro-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ---- placeholders ---------------------------------------------------------------------------------- */
+
+.wk-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px;
+  text-align: center;
+  border: 1px dashed color-mix(in srgb, var(--text) 22%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+}
+
+.wk-slot-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.wk-slot-note {
+  font-size: 11px;
+  color: color-mix(in srgb, var(--text-muted) 70%, transparent);
+}
+
+.wk-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wk-slots-row {
+  display: grid;
+  gap: 10px;
+}
+
+.wk-slots.is-grid .wk-slots-row {
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+}
+
+/* A strip scrolls sideways, like a sketchbook spread. */
+.wk-slots.is-strip .wk-slots-row {
+  grid-auto-flow: column;
+  grid-auto-columns: min(320px, 70vw);
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+
+.wk-slots.is-strip .wk-slot {
+  scroll-snap-align: start;
+}
+
+/* ---- section index (wide screens) ----------------------------------------------------------------- */
+
+.wk-rail {
+  display: none;
+}
+
+@media (min-width: 1380px) {
+  .wk-rail {
+    display: block;
+    position: fixed;
+    left: var(--pad);
+    top: 50%;
+    translate: 0 -50%;
+    z-index: 5;
+  }
+
+  .wk-rail ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .wk-rail a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color var(--t-fast, 0.15s);
+  }
+
+  .wk-rail a::before {
+    content: '';
+    width: 12px;
+    height: 1px;
+    background: currentColor;
+    transition: width 0.25s var(--ease);
+  }
+
+  .wk-rail {
+    transition: opacity 0.3s var(--ease);
+  }
+
+  /* Out of the way while a full-bleed image passes behind it. */
+  .wk-rail.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .wk-rail a:hover,
+  .wk-rail a[aria-current] {
+    color: var(--text);
+  }
+
+  .wk-rail a[aria-current]::before {
+    width: 24px;
+    background: var(--accent);
+  }
+}
+
+/* ---- footer ---------------------------------------------------------------------------------------- */
+
+.wk-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--gap-section);
+  padding: 24px 0 40px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.wk-foot a {
+  text-decoration: none;
+  color: var(--text-muted);
+}
+
+.wk-foot a:hover {
+  color: var(--text);
+}
+
+/* ---- reveal on scroll ------------------------------------------------------------------------------ */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .wk-reveal {
+      animation: wk-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
+@keyframes wk-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wk-js .wk-step,
+  .wk-balls-dim {
+    transition: none;
+  }
+}
+
+/* ---- narrower screens ------------------------------------------------------------------------------ */
+
+@media (max-width: 900px) {
+  .wk-hero {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .wk-hero-media {
+    order: -1;
+  }
+
+  .wk-hero-media img {
+    width: min(70vw, 360px);
+  }
+
+  .wk-seq,
+  .wk-balls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Media pins to the top of the screen (the nav scrolls away here) while its steps scroll underneath,
+     kept short so the steps stay readable. */
+  .wk-seq-media,
+  .wk-balls-media {
+    z-index: 1;
+    top: 0;
+  }
+
+  .wk-balls-media {
+    justify-self: center;
+    width: min(100%, 40svh * 1.545); /* the render is 1.545:1 */
+  }
+
+  .wk-seq-media img {
+    max-height: 34svh;
+  }
+
+  .wk-seq-media figcaption {
+    display: none;
+  }
+
+  .wk-step {
+    min-height: 0;
+    padding-block: 40px;
+  }
+
+  .wk-cards,
+  .wk-timeline {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wk-figure {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wk-stat {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wk-specs > div {
+    grid-template-columns: 7rem minmax(0, 1fr);
+  }
+
+  .wk-lightbox {
+    padding: 64px 12px 24px;
+  }
+
+  .wk-lb-caption {
+    padding-inline: 52px; /* clear of the arrow buttons beside it */
+  }
+
+  .wk-lb-prev,
+  .wk-lb-next {
+    top: auto;
+    bottom: 16px;
+    translate: none;
+  }
+}
