@@ -174,6 +174,15 @@
   line-height: 1;
 }
 
+/* "Why Socioemotional learning?": S, E and L at full strength, the rest a faint green. */
+.wk-acro span {
+  color: color-mix(in srgb, var(--accent) 42%, var(--base-bg));
+}
+
+.wk-acro .is-on {
+  color: var(--text);
+}
+
 .wk-intro {
   margin-top: 16px;
   font-size: clamp(17px, 1.4vw, 20px);
@@ -210,8 +219,24 @@
   text-wrap: balance;
 }
 
-.wk-quote-follow {
+.wk-quote-more {
   margin-top: 20px;
+}
+
+/* "Guiding questions" sits to the left of the green bar. */
+.wk-quote-more.has-label {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.wk-quote-more-label {
+  padding-top: 0.45em;
+  text-align: right;
+}
+
+.wk-quote-follow {
   padding-left: 18px;
   border-left: 2px solid var(--accent);
   display: flex;
@@ -342,8 +367,10 @@
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 4 / 5;
   max-height: calc(100svh - var(--top) - 56px);
   object-fit: cover;
+  object-position: var(--crop, center);
   border-radius: 6px;
 }
 
@@ -374,6 +401,20 @@
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.25;
+}
+
+/* The problem steps sit closer together than the balls'. */
+.wk-seq .wk-step {
+  min-height: 46svh;
+  padding-block: 4svh;
+}
+
+/* "and…", "so…" between the problem statements, as in the deck. */
+.wk-join {
+  margin: -6px 0 -6px 0.1em !important;
+  font-size: 15px;
+  font-style: italic;
+  color: var(--accent);
 }
 
 /* With JS, only the step at the middle of the screen is at full strength. */
@@ -427,8 +468,8 @@
   inset: 0;
   background: radial-gradient(
     ellipse var(--rx) var(--ry) at var(--bx) var(--by),
-    transparent 0 88%,
-    rgb(12 12 12 / 0.62) 112%
+    transparent 0 93%,
+    rgb(12 12 12 / 0.62) 104%
   );
   pointer-events: none;
   opacity: 0;
@@ -629,20 +670,38 @@
 .wk-cards {
   display: grid;
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-  gap: 16px;
+  gap: clamp(28px, 4vw, 56px);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* Open columns under a hairline: no panels. */
 .wk-card {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.wk-card-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: clamp(20px, 2.4vw, 32px);
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 10px;
+}
+
+/* A big number beside the text (objectives, next steps), as in the deck. */
+.wk-big-num {
+  font-size: clamp(56px, 6vw, 88px);
+  font-weight: 600;
+  letter-spacing: -0.06em;
+  line-height: 0.8;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.wk-cards.is-numbered .wk-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
 }
 
 .wk-card .wk-slot {
@@ -684,12 +743,28 @@
   gap: 8px;
 }
 
+.wk-numbered-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 .wk-numbered {
   margin: 0;
   padding: 0;
   list-style: none;
   counter-reset: wk;
   max-width: 52rem;
+}
+
+/* Findings: a quieter list that supports the chart above it. */
+.is-compact .wk-numbered li {
+  grid-template-columns: 40px minmax(0, 1fr);
+  padding: 12px 0;
+  font-size: clamp(16px, 1.3vw, 18px);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: color-mix(in srgb, var(--text) 82%, transparent);
 }
 
 .wk-numbered li {
@@ -764,43 +839,83 @@
 }
 
 /* ---- durometer scale ------------------------------------------------------------------------------- */
+/* Balls above the bar in colour; ticks under it; everyday reference objects below those, in grey. */
 
 .wk-duro {
   margin: 0;
-  max-width: 52rem;
 }
 
 .wk-duro-scale {
   position: relative;
-  height: 128px;
-  margin: 18px 0 8px;
+  height: 196px;
+  margin: 24px 0 8px;
 }
 
 .wk-duro-bar {
   position: absolute;
   left: 0;
   right: 0;
-  top: 62px;
-  height: 4px;
-  border-radius: 2px;
+  top: 92px;
+  height: 6px;
+  border-radius: 3px;
   background: linear-gradient(90deg, color-mix(in srgb, var(--text) 18%, transparent), color-mix(in srgb, var(--text) 60%, transparent));
 }
 
-.wk-duro-tick {
+.wk-duro-tick,
+.wk-duro-ref {
   position: absolute;
-  top: 74px;
   left: calc(var(--at) * 100%);
   translate: -50% 0;
-  font-size: 11px;
+  white-space: nowrap;
+}
+
+.wk-duro-tick {
+  top: 110px;
+  font-size: 13px;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 
-.wk-duro-tick.is-first {
+.wk-duro-ref {
+  top: 140px;
+  padding-top: 10px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+/* A short stem from the reference up toward its tick. */
+.wk-duro-ref::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1px;
+  height: 6px;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.wk-duro-ref.is-first::before {
+  left: 0;
+}
+
+.wk-duro-ref.is-last::before {
+  left: auto;
+  right: 0;
+}
+
+.wk-duro-ref-at {
+  color: color-mix(in srgb, var(--text-muted) 70%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.wk-duro-tick.is-first,
+.wk-duro-ref.is-first {
   translate: 0 0;
 }
 
-.wk-duro-tick.is-last {
+.wk-duro-tick.is-last,
+.wk-duro-ref.is-last {
   translate: -100% 0;
 }
 
@@ -808,7 +923,7 @@
   position: absolute;
   top: 0;
   left: calc(var(--at) * 100%);
-  height: 64px;
+  height: 98px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -818,18 +933,18 @@
 
 .wk-duro-dot {
   order: 2;
-  width: 14px;
-  height: 14px;
-  margin-bottom: -5px;
+  width: 18px;
+  height: 18px;
+  margin-bottom: -6px;
   border-radius: 50%;
   background: var(--ball);
-  box-shadow: 0 0 0 3px var(--base-bg);
+  box-shadow: 0 0 0 4px var(--base-bg);
 }
 
 .wk-duro-name {
   order: 1;
-  margin-bottom: 8px;
-  font-size: 14px;
+  margin-bottom: 12px;
+  font-size: clamp(14px, 1.5vw, 18px);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -839,27 +954,269 @@
   color: var(--text-muted);
 }
 
-/* Every other label hangs below the bar so close values don't collide. */
-.wk-duro-mark.is-low {
-  top: 57px;
-  justify-content: flex-start;
-}
-
-.wk-duro-mark.is-low .wk-duro-dot {
-  order: 1;
-  margin: 0;
-}
-
-.wk-duro-mark.is-low .wk-duro-name {
-  order: 2;
-  margin: 30px 0 0;
-}
-
 .wk-duro-ends {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-muted);
+}
+
+/* ---- primary focus -> design objectives ------------------------------------------------------------ */
+/* Keywords in the focus sentence draw thin lines (an SVG behind the text, drawn by work.ts) down to the
+   objectives they answer. */
+
+.wk-focus {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.wk-focus-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.wk-focus-lines path {
+  fill: none;
+  stroke-linejoin: round;
+}
+
+.wk-focus-lines .halo {
+  stroke: var(--base-bg);
+  stroke-width: 7;
+}
+
+.wk-focus-lines .line {
+  stroke: color-mix(in srgb, var(--accent) 70%, transparent);
+  stroke-width: 1;
+}
+
+.wk-focus-lines .line.is-hot {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.wk-focus-lines circle {
+  fill: var(--accent);
+}
+
+.wk-focus-text {
+  position: relative;
+  max-width: 54rem;
+  font-size: clamp(26px, 3.4vw, 46px);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+@media (min-width: 901px) {
+  .wk-focus-tail {
+    white-space: nowrap;
+  }
+}
+
+.wk-key {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+}
+
+.wk-key:hover,
+.wk-key.is-hot {
+  color: var(--text);
+}
+
+.wk-objs {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(28px, 4vw, 56px);
+  margin: clamp(88px, 10vw, 128px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wk-obj {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  scroll-margin-top: var(--top);
+}
+
+.wk-obj-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.wk-obj h3 {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* The TLDR carries the objective; the copy under it is for those who want more. */
+.wk-obj-tldr {
+  font-size: clamp(20px, 1.9vw, 26px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.wk-obj-tldr span {
+  color: var(--accent);
+}
+
+.wk-obj-text {
+  font-size: 14px;
+  line-height: var(--leading-prose);
+  color: var(--text-muted);
+}
+
+.wk-obj.is-hot .wk-big-num {
+  color: var(--text);
+}
+
+/* ---- whitespace chart (market research) ------------------------------------------------------------ */
+/* The deck's chart: Fun/Instructional by Age 3/Age 7, each toy where it sat on the slide. The empty
+   quadrant glows: that's where the product goes. */
+
+.wk-ws {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wk-ws-chart {
+  position: relative;
+  aspect-ratio: 1.434;
+  margin: 0;
+  padding: 0;
+}
+
+.wk-ws-axis {
+  position: absolute;
+  background: color-mix(in srgb, var(--text) 30%, transparent);
+}
+
+.wk-ws-axis.is-x {
+  left: 3%;
+  right: 3.5%;
+  top: 49.8%;
+  height: 1px;
+}
+
+.wk-ws-axis.is-y {
+  left: 49.75%;
+  top: 9.9%;
+  bottom: 10.3%;
+  width: 1px;
+}
+
+.wk-ws-label {
+  position: absolute;
+  font-size: clamp(13px, 1.6vw, 22px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-muted);
+}
+
+.wk-ws-label.is-top {
+  top: 1%;
+  left: 49.75%;
+  translate: -50% 0;
+}
+
+.wk-ws-label.is-bottom {
+  bottom: 0;
+  left: 49.75%;
+  translate: -50% 0;
+}
+
+.wk-ws-label.is-left,
+.wk-ws-label.is-right {
+  top: 49.8%;
+  translate: 0 calc(-100% - 6px);
+  text-transform: uppercase;
+  font-size: clamp(11px, 1.1vw, 14px);
+  letter-spacing: 0.08em;
+}
+
+.wk-ws-label.is-left {
+  left: 3%;
+}
+
+.wk-ws-label.is-right {
+  right: 3.5%;
+}
+
+.wk-ws-gap {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 34%, transparent), transparent);
+}
+
+.wk-ws-gap span {
+  font-size: clamp(12px, 1.2vw, 15px);
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wk-ws-gap {
+    animation: wk-glow 5s ease-in-out infinite;
+  }
+}
+
+@keyframes wk-glow {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+/* Toys: centred on their spot, all the same width. Cut-outs float; the one uncut photo gets a card. */
+.wk-thumb.wk-ws-item {
+  position: absolute;
+  translate: -50% -50%;
+  aspect-ratio: auto;
+  background: none;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.wk-ws-item img {
+  height: auto;
+  filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.45));
+}
+
+.wk-ws-item:not(.is-cut) img {
+  border-radius: 6px;
+  background: #fff;
+}
+
+@media (hover: hover) {
+  .wk-thumb.wk-ws-item:hover {
+    z-index: 2;
+  }
+
+  .wk-thumb.wk-ws-item:hover img {
+    transform: scale(1.12);
+  }
 }
 
 /* ---- placeholders ---------------------------------------------------------------------------------- */
@@ -910,7 +1267,6 @@
   overflow-x: auto;
   padding-bottom: 8px;
   scroll-snap-type: x mandatory;
-  scrollbar-width: thin;
 }
 
 .wk-slots.is-strip .wk-slot {
@@ -1058,7 +1414,7 @@
 
   .wk-balls-media {
     justify-self: center;
-    width: min(100%, 40svh * 1.545); /* the render is 1.545:1 */
+    width: min(100%, 40svh * var(--ar, 1)); /* --ar: the image's width / height */
   }
 
   .wk-seq-media img {
@@ -1072,6 +1428,53 @@
   .wk-step {
     min-height: 0;
     padding-block: 40px;
+  }
+
+  /* Each keyword starts its own indented row; its line leaves sideways into the gutter on the left
+     and runs down to the stacked objectives (work.ts). */
+  .wk-focus-seg {
+    display: block;
+    padding-left: 36px;
+  }
+
+  .wk-objs {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 64px;
+    padding-left: 36px;
+  }
+
+  /* The chart keeps its proportions and scrolls sideways rather than shrinking past legibility. */
+  .wk-ws-scroll {
+    overflow-x: auto;
+    margin-inline: calc(-1 * var(--pad));
+    padding: 0 var(--pad) 8px;
+  }
+
+  .wk-ws-chart {
+    min-width: 640px;
+  }
+
+  .wk-quote-more.has-label {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .wk-quote-more-label {
+    padding-top: 0;
+    text-align: left;
+  }
+
+  .wk-duro-name {
+    font-size: 13px;
+  }
+
+  /* Close values: every other name sits a row higher. */
+  .wk-duro-mark.is-alt .wk-duro-name {
+    margin-bottom: 34px;
+  }
+
+  .wk-duro-ref {
+    font-size: 12px;
   }
 
   .wk-cards,
@@ -1105,4 +1508,25 @@
     bottom: 16px;
     translate: none;
   }
+}
+
+/* ---- feature loops --------------------------------------------------------------------------------- */
+
+.wk-video {
+  margin: 0;
+}
+
+.wk-video video {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text-muted) 12%, transparent);
+}
+
+.wk-video figcaption {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-muted);
 }

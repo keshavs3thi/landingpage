@@ -39,6 +39,36 @@ html.has-banner {
 
 html {
   -webkit-text-size-adjust: 100%;
+  color-scheme: dark;
+}
+
+/* In-house scrollbars: thin, no track, a faint thumb that firms up on hover. Firefox reads
+   scrollbar-color; Chromium and Safari read the ::-webkit-scrollbar rules. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(246 243 238 / 0.2) transparent;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(246 243 238 / 0.18) padding-box;
+  border: 3px solid transparent;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(246 243 238 / 0.34);
 }
 
 body {

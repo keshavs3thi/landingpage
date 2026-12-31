@@ -6,42 +6,68 @@
 // ideation sketches, persona face sketches, per-ball renders + counterweight sections, CAD exploded
 // view, final hero render.
 import type { ImageMetadata } from 'astro';
-import type { Ball, Img, WorkPage } from './types';
+import type { Ball, Clip, WhitespaceItem, WorkPage } from './types';
 import { PROJECTS } from '../projects';
 import child from '../../assets/work/ball/child-playing.jpg';
 import prototypes from '../../assets/work/ball/prototypes-on-hands.jpg';
-import closeup from '../../assets/work/ball/closeup-render.jpg';
-import fourBalls from '../../assets/work/ball/four-balls.jpg';
+import fourBalls from '../../assets/work/ball/four-balls-cream.jpg';
 import insideOut from '../../assets/work/ball/inside-out-colors.jpg';
 
 const project = PROJECTS.find((p) => p.id === 'ball')!;
 
+// Feature loops: drop <name>.mp4 (or .webm) in assets/work/ball/video/, with an optional <name>.jpg
+// poster. A clip whose file isn't there yet shows its placeholder slot instead.
+const videoFiles = import.meta.glob<string>('../../assets/work/ball/video/*.{mp4,webm}', { query: '?url', import: 'default', eager: true });
+const posterFiles = import.meta.glob<{ default: ImageMetadata }>('../../assets/work/ball/video/*.{jpg,jpeg,png,webp}', { eager: true });
+const clip = (name: string, alt: string, caption?: string): Clip => {
+  const find = <T,>(files: Record<string, T>) =>
+    Object.entries(files).find(([k]) => k.split('/').pop()!.replace(/\.\w+$/, '') === name)?.[1];
+  return {
+    src: find(videoFiles),
+    poster: find(posterFiles)?.default,
+    alt,
+    caption,
+    ratio: '16 / 9',
+    slot: { label: 'Feature GIF', note: `Looping video: video/${name}.mp4`, ratio: '16 / 9' },
+  };
+};
+
 // TBD: source for the stat (shown under it once set).
 const STAT_SOURCE: string | undefined = undefined;
 
-// Market research moodboard, rebuilt from the images in the deck's nested TOYMOODBOARD.indd.
+// Market research, laid out as in the deck's whitespace chart (slide 7; positions read from the PDF).
+// x/y: each toy's centre as % of the chart, from the deck. Cut-outs (background removed, normalised to a
+// similar size) sit on the chart; the lightbox opens the original photo. 07 has no clean cut-out yet.
 const moodFiles = import.meta.glob<{ default: ImageMetadata }>('../../assets/work/ball/mood/*', { eager: true });
-const moodAlt = [
-  'Emotion hand puppets in five colours, each with a different face',
-  'Emotional Baggage canvas bag with plush emotion stress balls',
-  'Four emotion sensory bottles labelled happy, sad, scared and angry',
-  'Round emotion pillows with colour-coded lists of feelings',
-  'A stack of blocks printed with emotion faces',
-  'Four textured sensory balls',
-  'Ask and Answer social skills card games',
-  'My Feelings bean bags with emotion faces and a drawstring bag',
-  'Conversation cubes printed with social prompts',
-  'Foam cubes with emotion faces and feelings questions',
-  'A set of small emotion figures with photo cards',
-  'A child sorting emotion figures at a classroom table',
-  'A wooden puzzle of emotion shapes: happy, sad, angry and scared',
-  'Mesh-covered squishy stress balls',
-  'A box of plush emotion balls with a labelled feelings chart',
-  'A storytelling game pairing character cards with emotion blocks',
+const cutFiles = import.meta.glob<{ default: ImageMetadata }>('../../assets/work/ball/mood-cut/*', { eager: true });
+const moodInfo: [alt: string, x: number, y: number][] = [
+  ['Emotion hand puppets in five colours, each with a different face', 49.9, 20],
+  ['Emotional Baggage canvas bag with plush emotion stress balls', 59, 45.1],
+  ['Four emotion sensory bottles labelled happy, sad, scared and angry', 41, 63.7],
+  ['Round emotion pillows with colour-coded lists of feelings', 63.7, 66.3],
+  ['A stack of blocks printed with emotion faces', 28.9, 44.5],
+  ['Four textured sensory balls', 34.6, 20.4],
+  ['Ask and Answer social skills card games', 71.8, 82.2],
+  ['My Feelings bean bags with emotion faces and a drawstring bag', 15.9, 59.1],
+  ['Conversation cubes printed with social prompts', 77.3, 63.5],
+  ['Foam cubes with emotion faces and feelings questions', 42.7, 79.9],
+  ['A set of small emotion figures with photo cards', 40.7, 42.5],
+  ['A child sorting emotion figures at a classroom table', 13.5, 29.7],
+  ['A wooden puzzle of emotion shapes: happy, sad, angry and scared', 13, 80.7],
+  ['Mesh-covered squishy stress balls', 65.3, 20],
+  ['A box of plush emotion balls with a labelled feelings chart', 71.9, 47.3],
+  ['A storytelling game pairing character cards with emotion blocks', 30.6, 80.7],
 ];
-const mood: Img[] = Object.keys(moodFiles)
+const ITEM_W = 15; // % of the chart's width, the same for every toy
+const mood: WhitespaceItem[] = Object.keys(moodFiles)
   .sort()
-  .map((k, i) => ({ src: moodFiles[k].default, alt: moodAlt[i] ?? 'Existing SEL toy' }));
+  .map((k, i) => {
+    const [alt, x, y] = moodInfo[i] ?? ['Existing SEL toy', 50, 50];
+    const cut = cutFiles[k.replace('/mood/', '/mood-cut/').replace(/\.\w+$/, '.webp')]?.default;
+    return { src: moodFiles[k].default, cut, alt, x, y, w: cut ? ITEM_W : ITEM_W - 2 };
+  });
+// The empty quadrant (older kids, more fun): where Emotiballs goes.
+const GAP = { x: 73, y: 8, w: 24, h: 32, label: 'Where Emotiballs fits' };
 
 const balls: Ball[] = [
   {
@@ -54,7 +80,7 @@ const balls: Ball[] = [
     bounce: 'Unpredictable and erratic, from an offset internal counterweight',
     bounceLevel: 3,
     texture: 'Squiggly lines',
-    spot: { x: 60.4, y: 46.4, r: 11 },
+    spot: { x: 30.8, y: 42.8, r: 21 },
     slots: [
       { label: 'Anxiety ball render', ratio: '1 / 1' },
       { label: 'Counterweight section', note: 'Offset weight', ratio: '1 / 1' },
@@ -70,7 +96,7 @@ const balls: Ball[] = [
     bounce: 'Low, damped by a central internal counterweight',
     bounceLevel: 1,
     texture: 'Parallel ridges, like a zen garden',
-    spot: { x: 59.6, y: 74.7, r: 11 },
+    spot: { x: 29.8, y: 77.6, r: 22 },
     slots: [
       { label: 'Zen ball render', ratio: '1 / 1' },
       { label: 'Counterweight section', note: 'Central weight', ratio: '1 / 1' },
@@ -86,7 +112,7 @@ const balls: Ball[] = [
     bounce: 'Energetic, hard to control',
     bounceLevel: 4,
     texture: 'Spiky protrusions',
-    spot: { x: 78.7, y: 32.4, r: 12.5 },
+    spot: { x: 67.8, y: 23.3, r: 24.5 },
     slots: [{ label: 'Anger ball render', ratio: '1 / 1' }],
   },
   {
@@ -100,7 +126,7 @@ const balls: Ball[] = [
     bounceLevel: 0,
     texture: 'Cracked, weathered',
     note: 'The first physical prototype cast Sadness in yellow; the renders explore blue.',
-    spot: { x: 79, y: 62.3, r: 11.5 },
+    spot: { x: 64.7, y: 59.5, r: 19.5 },
     slots: [{ label: 'Sadness ball render', ratio: '1 / 1' }],
   },
 ];
@@ -113,8 +139,8 @@ export const BALL: WorkPage = {
   summary:
     'A set of social-emotional learning (SEL) toys designed to nonverbally teach children about different emotions, their signs, and their manifestations. For use by all groups, but designed with particular focus on children displaying symptoms of Autism Spectrum Condition (ASC), or generally struggling with social integration and sympathy for peers.',
   facts: [
-    ['Duration', '~6 weeks'],
     ['Disciplines', ['Industrial Design', 'Physical Goods', 'Education', 'Designing for disabilities']],
+    ['Duration', '~6 weeks'],
   ],
   // TBD: swap for the final hero render once supplied (the landing page's render for now).
   hero: {
@@ -147,24 +173,27 @@ export const BALL: WorkPage = {
       ],
     },
 
-    { type: 'section', id: 'problem', label: 'Problem', title: 'Why it matters' },
+    // S, E and L stay bright to introduce the acronym.
+    { type: 'section', id: 'problem', label: 'Problem', title: 'Why Socioemotional learning?', marks: [4, 9, 19] },
     {
       type: 'stat',
       value: '1 in 30',
-      text: 'children is autistic, and about half of autistic kids show clinical-level emotional reactivity.',
+      text: 'children is on the autism spectrum, and about half of autistic kids show clinical-level emotional reactivity.',
       source: STAT_SOURCE,
     },
     {
       type: 'sequence',
       image: { src: child, alt: 'Black and white photo of a young child crouching in sand beside a ball', caption: 'Photo: Rowen Smith, Unsplash' },
+      crop: 'center 82%',
       steps: [
         {
           label: 'Problem',
           text: [
-            'A growing number of children are unable to integrate into traditional social environments in school and beyond.',
-            'They feel left out and overly dependent on family or remedial teachers.',
-            'Kids with autism are disproportionately affected by poor SEL skills.',
+            'Kids with autism are disproportionately affected by poor SEL skills,',
+            'they feel left out and overly dependent on family or remedial teachers,',
+            'a growing number of children are unable to integrate into traditional social environments in school and beyond.',
           ],
+          joins: ['and…', 'so…'],
         },
         {
           label: 'Pain points',
@@ -177,15 +206,55 @@ export const BALL: WorkPage = {
             'Understanding what gives rise to different emotions',
           ],
         },
+      ],
+    },
+
+    { type: 'section', id: 'focus', label: 'Primary focus', title: '' },
+    {
+      type: 'focus',
+      // Each keyword draws a line to the objective it answers.
+      text: 'Improve a child’s emotion recognition and expression through a [fun](obj-2), [repeatable](obj-3), and [instructional](obj-1) toy.',
+      objectives: [
         {
-          label: 'Primary focus',
-          text: ['Improve a child’s emotion recognition and expression through a fun, repeatable, and instructional toy.'],
+          id: 'obj-1',
+          title: 'Dual-stakeholder alignment',
+          tldr: 'Be genuinely useful, without being boring.',
+          text: 'Seamlessly integrate pedagogical milestones (physical motor skills, cognitive development, or socio-emotional learning) into open-ended play without feeling prescriptive or didactic.',
+        },
+        {
+          id: 'obj-2',
+          title: 'Age-appropriate ergonomics',
+          tldr: 'Invite kids to play by meeting them where they are.',
+          text: 'Develop forms, tactile interfaces, and physical scales proportioned specifically for early childhood anthropometrics and dexterity.',
+        },
+        {
+          id: 'obj-3',
+          title: 'Extended engagement',
+          tldr: 'Make play fun, even on the 1000th time.',
+          text: 'Establish intuitive, repeatable play patterns that evolve alongside the child’s expanding developmental capabilities.',
         },
       ],
     },
 
     { type: 'section', id: 'research', label: 'Research', title: 'What does playful learning look like in 2025?' },
-    { type: 'gallery', title: 'Market research', images: mood },
+    {
+      type: 'whitespace',
+      title: 'Market research',
+      axes: { top: 'Fun', bottom: 'Instructional', left: 'Age 3', right: 'Age 7' },
+      gap: GAP,
+      items: mood,
+    },
+    {
+      type: 'numbered',
+      label: 'Findings',
+      compact: true,
+      items: [
+        'SEL tends to get sparser, less playful, and more instructional as user age increases.',
+        'Few products effectively bridge the gap between fun and instruction.',
+        'SEL toys are seldom “repeatable”, catering more to one-time mechanics.',
+        'Nearly all products use iconography or written forms of instruction, limiting instruction to a visual language.',
+      ],
+    },
     {
       type: 'prose',
       text: [
@@ -196,6 +265,7 @@ export const BALL: WorkPage = {
     {
       type: 'quote',
       text: 'Current toys are reactive, not proactive.',
+      followLabel: 'Guiding questions',
       follow: [
         'What if we started before symptoms appear?',
         'What if we treated SEL as a skill that could be trained, not an ailment to be remediated?',
@@ -229,17 +299,6 @@ export const BALL: WorkPage = {
       ],
     },
 
-    { type: 'section', id: 'insights', label: 'Insights', title: 'Bridging the gap between play and remediation' },
-    {
-      type: 'numbered',
-      items: [
-        'SEL tends to get sparser, less playful, and more instructional as user age increases.',
-        'Few products effectively bridge the gap between fun and instruction.',
-        'SEL toys are seldom “repeatable”, catering more to one-time mechanics.',
-        'Nearly all products use iconography or written forms of instruction, limiting instruction to a visual language.',
-      ],
-    },
-
     { type: 'section', id: 'ideation', label: 'Ideation', title: 'Ideation' },
     {
       type: 'slots',
@@ -253,33 +312,6 @@ export const BALL: WorkPage = {
       ],
     },
 
-    { type: 'section', id: 'objectives', label: 'Objectives', title: 'Key design objectives' },
-    {
-      type: 'cards',
-      columns: 3,
-      items: [
-        {
-          kicker: '1',
-          title: 'Dual-stakeholder alignment',
-          lead: 'Be genuinely useful, without being boring.',
-          text: 'Seamlessly integrate pedagogical milestones (physical motor skills, cognitive development, or socio-emotional learning) into open-ended play without feeling prescriptive or didactic.',
-        },
-        {
-          kicker: '2',
-          title: 'Age-appropriate ergonomics',
-          lead: 'Invite kids to play by meeting them where they are.',
-          text: 'Develop forms, tactile interfaces, and physical scales proportioned specifically for early childhood anthropometrics and dexterity.',
-        },
-        {
-          kicker: '3',
-          title: 'Extended engagement',
-          lead: 'Make play fun, even on the 1000th time.',
-          text: 'Establish intuitive, repeatable play patterns that evolve alongside the child’s expanding developmental capabilities.',
-        },
-      ],
-    },
-    { type: 'image', bleed: true, image: { src: closeup, alt: 'Close-up render of the four balls: ridged magenta, swirled green, spiked red and cracked blue' } },
-
     { type: 'section', id: 'material', label: 'Material', title: 'Silicone. Why?' },
     {
       type: 'prose',
@@ -289,7 +321,17 @@ export const BALL: WorkPage = {
         'And it’s accessible for DIY and prototyping.',
       ],
     },
-    { type: 'durometer', label: 'Each ball’s hardness on the Shore A scale', max: 40, balls },
+    {
+      type: 'durometer',
+      label: 'Each ball’s hardness on the Shore A scale',
+      max: 40,
+      balls,
+      refs: [
+        { name: 'Gel insole', at: -1, display: '<0A' },
+        { name: 'Rubber band', at: 20 },
+        { name: 'Pencil eraser', at: 40 },
+      ],
+    },
     {
       type: 'slots',
       layout: 'grid',
@@ -303,13 +345,11 @@ export const BALL: WorkPage = {
       ],
     },
     {
-      type: 'slots',
+      type: 'videos',
       layout: 'grid',
       label: 'Features in motion',
-      slots: [
-        { label: 'Feature GIF', note: 'Looping video', ratio: '16 / 9' },
-        { label: 'Feature GIF', note: 'Looping video', ratio: '16 / 9' },
-      ],
+      // TBD: describe what each loop shows (alt text), and optional captions.
+      clips: [clip('feature-1', 'TBD: what the first feature loop shows'), clip('feature-2', 'TBD: what the second feature loop shows')],
     },
 
     { type: 'section', id: 'design', label: 'Design', title: '4 balls, 4 distinct functionalities', intro: 'Each represents an emotion.' },
@@ -324,7 +364,7 @@ export const BALL: WorkPage = {
     },
     {
       type: 'balls',
-      image: { src: fourBalls, alt: 'Render of the four balls on a yellow backdrop: green Anxiety, red Anger, blue Sadness and magenta Zen' },
+      image: { src: fourBalls, alt: 'Render of the four balls on a cream backdrop: green Anxiety, red Anger, blue Sadness and magenta Zen' },
       balls,
     },
     {
@@ -342,6 +382,7 @@ export const BALL: WorkPage = {
     {
       type: 'cards',
       columns: 3,
+      numbered: true,
       items: [
         {
           kicker: '1',
