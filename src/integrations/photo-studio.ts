@@ -1,13 +1,17 @@
 // Studio: dev-only photo tools at /__studio (npm run studio; /__arrange redirects here). Hooks into the
-// dev server only, so none of it exists in `astro build`. The page (src/studio/) has two sections:
+// dev server only, so none of it exists in `astro build`. The page (src/studio/) has five sections:
 // - Layout drags photos into columns, hides photos, manages projects (subcategories) and saves
 //   photos/layout.yml; the site then follows that file exactly (see src/lib/photos/arrange.ts).
 // - Metadata edits per-photo fields (film, camera, date, place, title, alt...) and writes them to the
 //   folder's category.yml / project.yml `photos:` block, plus new places to photos/places.yml.
+// - Inbox files new photos from ../photos-incoming/ into a category (studio-inbox.ts).
+// - Filenames renames every photo to the naming convention in format.ts from its metadata, keeping
+//   the ymls, layout and originals in step (studio-names.ts).
+// - URLs gives a photo a custom URL slug instead of its filename (saved through the Metadata save).
 //
 // File changes are limited to renames inside one category folder, creating a project folder with
-// its project.yml, and removing a project folder once its photos have been moved out. Photos are
-// never deleted.
+// its project.yml, removing a project folder once its photos have been moved out, and moving photos
+// in from photos-incoming. Photos are never deleted.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,6 +20,8 @@ import type { AstroIntegration } from 'astro';
 import sharp from 'sharp';
 import { parseDocument } from 'yaml';
 import { Refused, metaData, saveMeta, searchCities } from './studio-meta';
+import { fileInbox, inboxList, inboxThumb } from './studio-inbox';
+import { applyNames, planNames } from './studio-names';
 
 type LoadModule = typeof import('../lib/photos/load');
 type ArrangeModule = typeof import('../lib/photos/arrange');
@@ -328,6 +334,46 @@ export default function photoStudio(): AstroIntegration {
               await refresh();
               server.hot.send({ type: 'full-reload', path: '*' }); // open gallery tabs pick it up
               return json(res, 200, { ok: true, written });
+            }
+
+            // ---- Inbox section (studio-inbox.ts) ----
+            if (url.pathname === '/__studio/api/inbox' && req.method === 'GET') {
+              const grids = (await data()).grids.filter((g) => g.kind !== 'featured').map((g) => ({ key: g.key, title: g.title }));
+              return json(res, 200, { ...(await inboxList()), grids });
+            }
+
+            if (url.pathname === '/__studio/inbox-thumb')
+              return send(res, 200, 'image/jpeg', await inboxThumb(url.searchParams.get('f') ?? ''));
+
+            if (url.pathname === '/__studio/api/inbox' && req.method === 'POST') {
+              const { file, grid } = JSON.parse(await readBody(req)) as { file: string; grid: string };
+              gridDir(String(grid)); // a real category or project folder
+              const done = await fileInbox(String(file), String(grid));
+              logger.info(`studio: filed ${done.key}${done.resized ? ' (resized; original in photo-originals)' : ''}`);
+              await refresh();
+              server.hot.send({ type: 'full-reload', path: '*' });
+              return json(res, 200, { ok: true, ...done });
+            }
+
+            // ---- Filenames section (studio-names.ts) ----
+            if (url.pathname === '/__studio/api/names' && req.method === 'GET') {
+              const plan = await planNames(await mod<LoadModule>(LOAD), await mod<FormatModule>(FORMAT));
+              return json(res, 200, {
+                total: plan.renames.length,
+                renames: plan.renames.filter((r) => r.from !== r.to),
+                missingYear: plan.missingYear,
+              });
+            }
+
+            if (url.pathname === '/__studio/api/names' && req.method === 'POST') {
+              const load = await mod<LoadModule>(LOAD);
+              const plan = await planNames(load, await mod<FormatModule>(FORMAT));
+              const order = (await data()).grids.map((g) => g.key);
+              const done = applyNames(plan, load.readLayout(), (l) => writeFileSync(load.LAYOUT_FILE, toYaml(l as Layout, order)));
+              logger.info(`studio: renamed ${done.renamed} photo(s), ${done.originals} original(s)`);
+              await refresh();
+              server.hot.send({ type: 'full-reload', path: '*' });
+              return json(res, 200, { ok: true, ...done });
             }
 
             if (url.pathname === '/__studio/api/cities')

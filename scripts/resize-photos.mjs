@@ -12,13 +12,9 @@
 // everything it publishes.
 
 import { existsSync } from 'node:fs';
-import { mkdir, readdir, rename, stat, unlink } from 'node:fs/promises';
-import { dirname, join, relative, resolve } from 'node:path';
-import sharp from 'sharp';
-
-const LONG_EDGE = 3000;
-const QUALITY = 88;
-const MAX_BYTES = 8 * 1024 * 1024;
+import { readdir, stat } from 'node:fs/promises';
+import { join, relative, resolve } from 'node:path';
+import { needsShrink, shrinkTo } from '../src/lib/photos/shrink.ts';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
@@ -45,12 +41,8 @@ let saved = 0;
 
 for await (const src of jpegs(ROOT)) {
   const rel = relative(ROOT, src);
-  const { size } = await stat(src);
-  const meta = await sharp(src).metadata();
-  const swap = (meta.orientation ?? 1) >= 5;
-  const w = swap ? meta.height : meta.width;
-  const h = swap ? meta.width : meta.height;
-  if (Math.max(w, h) <= LONG_EDGE && size <= MAX_BYTES) continue;
+  const { w, h, size, over } = await needsShrink(src);
+  if (!over) continue;
 
   const dest = join(ORIGINALS, rel);
   if (existsSync(dest)) {
@@ -59,22 +51,7 @@ for await (const src of jpegs(ROOT)) {
   }
   console.log(`${dryRun ? 'would resize' : 'resize'} ${rel}: ${w}x${h}, ${mb(size)}`);
   if (dryRun) continue;
-
-  // Write the copy first, then move the original, then put the copy in place: a failure at any
-  // step leaves the original untouched or already safe in the originals folder.
-  const tmp = `${src}.resizing`;
-  await sharp(src)
-    .autoOrient()
-    .resize({ width: LONG_EDGE, height: LONG_EDGE, fit: 'inside', withoutEnlargement: true })
-    .withMetadata({ orientation: 1 }) // keep EXIF for the info panel; converts to sRGB
-    .jpeg({ quality: QUALITY, mozjpeg: true, chromaSubsampling: '4:4:4' })
-    .toFile(tmp);
-  await mkdir(dirname(dest), { recursive: true });
-  await rename(src, dest).catch(async (e) => {
-    await unlink(tmp);
-    throw e;
-  });
-  await rename(tmp, src);
+  await shrinkTo(src, src, dest);
 
   const after = (await stat(src)).size;
   saved += size - after;

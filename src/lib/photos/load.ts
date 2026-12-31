@@ -1,7 +1,7 @@
 // Builds the gallery from the photos/ folder: categories (people, places, cars) -> loose photos and
-// optional project folders, plus selected.yml. Each photo's title, film stock, year and film camera
-// come from its filename (format.ts parseFilename). Precedence: per-photo yml override > filename >
-// category.yml/project.yml defaults > EXIF. Film photos ignore EXIF entirely (it's the scanner's).
+// optional project folders, plus selected.yml. Metadata comes from the ymls (per-photo override >
+// category.yml/project.yml defaults) and then EXIF; film photos ignore EXIF entirely (it's the
+// scanner's). The URL slug is the yml 'url' or else the filename (format.ts slugFromFile).
 // Duplicate slugs fail the build; everything else that's off is a warning.
 //
 // Order and placement in every grid come from photos/layout.yml (written by Studio's Layout section,
@@ -49,6 +49,7 @@ export interface Overrides {
   camera?: string;
   lens?: string;
   date?: string; // "2024" or "2024-03-01"
+  url?: string; // custom URL slug (Studio → URLs); default: the filename without its extension
 }
 
 // project.yml, or category.yml for loose photos (title/order/description only apply to projects).
@@ -126,12 +127,14 @@ async function loadPhoto(g: Group, file: string): Promise<Photo | undefined> {
 
   const bytes = statSync(path).size;
   if (bytes > MAX_BYTES) warn(`${key}: ${(bytes / 1048576).toFixed(1)} MB; export at 2400-3000px, quality 85-90`);
-  const name = fmt.parseFilename(file);
-  if (name.extra.length)
-    warn(`${key}: ignored "${name.extra.join('", "')}" in the filename (after the title: film, year, camera)`);
-
   const own = yml.photos?.[file] ?? {};
-  const said = own.medium ?? (name.film ? 'film' : yml.medium);
+  const custom = own.url === undefined ? undefined : String(own.url);
+  if (custom !== undefined && !fmt.SLUG_RE.test(custom))
+    warn(`${key}: url "${custom}" ignored; use lowercase letters, digits and single dashes`);
+  const customSlug = custom !== undefined && fmt.SLUG_RE.test(custom);
+  const slug = customSlug ? custom : fmt.slugFromFile(file);
+
+  const said = own.medium ?? yml.medium;
   // A film photo's EXIF is the scanner's (camera, and the scan date), so none of it is used. Photos
   // not marked either way are read, and count as film when the EXIF names a film scanner.
   const [raw, { width, height, color }] = await Promise.all([said === 'film' ? {} : readExif(path), measure(path)]);
@@ -141,15 +144,15 @@ async function loadPhoto(g: Group, file: string): Promise<Photo | undefined> {
   if (Math.max(width, height) > MAX_EDGE)
     warn(`${key}: ${width}x${height}; the long edge should be about 2400-3000px`);
 
-  const pick = <K extends keyof Overrides>(k: K, fromName?: Overrides[K]) => own[k] ?? fromName ?? yml[k];
-  const date = pick('date', name.year) ?? (film ? undefined : exif.DateTimeOriginal);
+  const pick = <K extends keyof Overrides>(k: K) => own[k] ?? yml[k];
+  const date = pick('date') ?? (film ? undefined : exif.DateTimeOriginal);
 
   const info: PhotoInfo = {
     location: pick('location'),
     subject: pick('subject'),
-    camera: pick('camera', name.camera) ?? (film ? undefined : fmt.camera(exif.Make, exif.Model)),
+    camera: pick('camera') ?? (film ? undefined : fmt.camera(exif.Make, exif.Model)),
     lens: pick('lens') ?? (film ? undefined : exif.LensModel),
-    film: film ? pick('film', name.film) : undefined,
+    film: film ? pick('film') : undefined,
     aperture: fmt.aperture(exif.FNumber),
     shutter: fmt.shutter(exif.ExposureTime),
     iso: fmt.iso(exif.ISO),
@@ -157,24 +160,26 @@ async function loadPhoto(g: Group, file: string): Promise<Photo | undefined> {
   };
   for (const k of Object.keys(info) as (keyof PhotoInfo)[]) if (!info[k]) delete info[k];
 
-  const title = own.title ?? name.title;
+  const title = own.title;
   const year = String(date ?? '').match(/^\d{4}/)?.[0];
   return {
     key,
     file,
-    slug: name.slug,
+    slug,
+    customSlug,
     category: category.slug,
     categoryTitle: category.title,
     categoryUrl: category.url,
     projectSlug: project?.slug,
     projectTitle: project?.title,
     projectDescription: project?.description,
-    url: `${category.url}${name.slug}/`,
+    url: `${category.url}${slug}/`,
     projectUrl: project?.url,
     image,
     width,
     height,
     color,
+    medium: film ? 'film' : 'digital',
     title, // a project title is not a photo title
     year,
     alt: own.alt ?? fmt.altFallback(title ?? project?.title ?? 'Photograph', info.location, year),

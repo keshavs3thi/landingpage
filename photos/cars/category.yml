@@ -2,21 +2,45 @@
 # Edited by Studio (npm run studio → Metadata); safe to edit by hand.
 
 photos:
-  06-zhp.JPG: { medium: film, location: "Sacramento, CA" }
-  scan-7-2.JPG: { medium: film, location: "San Ramon, CA" }
-  05-duality.JPG: { location: "San Ramon, CA", medium: film }
-  000094160002.JPG: { location: "San Ramon, CA", medium: film }
-  KESH9296.JPG: { location: "San Jose, CA" }
-  03-technoviolet.JPG: { location: "Atlanta, GA" }
-  KESH8637-HDR.JPG: { location: "Ellijay, GA" }
-  KESH9330.JPG: { location: "Atlanta, GA" }
-  KESH9334.JPG: { location: "Atlanta, GA" }
-  KESH9428.JPG: { location: "Atlanta, GA" }
-  KESH9436.JPG: { location: "Atlanta, GA" }
-  KESH9449.JPG: { location: "Atlanta, GA" }
-  KESH0303.JPG: { location: "Nürburg, Germany" }
-  02-cozycorner.JPG: { medium: film, location: "Mbabane, eSwatini" }
-  F23KESH-106.JPG: { medium: film, location: "Mbabane, eSwatini" }
-  KESH8553.JPG: { location: "Ellijay, GA" }
-  KESH7665.JPG: { location: "Gatlinburg, TN" }
-  01-flamethrower.JPG: { location: "Ellijay, GA" }
+  film-2024-04.jpg: { medium: film, location: "San Ramon, CA", date: "2024" }
+  film-2023-02.jpg: { location: "San Ramon, CA", medium: film, title: Duality, date: "2023" }
+  film-2024-01.jpg: { location: "San Ramon, CA", medium: film, date: "2024" }
+  digital-2025-06.jpg: { location: "San Jose, CA" }
+  digital-2025-02.jpg: { location: "Atlanta, GA", title: Technoviolet }
+  digital-2025-07.jpg: { location: "Ellijay, GA" }
+  digital-2025-10.jpg: { location: "Atlanta, GA" }
+  digital-2025-17.jpg: { location: "Atlanta, GA" }
+  digital-2025-05.jpg: { location: "Atlanta, GA", title: Eley 01 }
+  digital-2025-08.jpg: { location: "Atlanta, GA", title: Eley 02 }
+  digital-2025-09.jpg: { location: "Atlanta, GA", title: Eley 03 }
+  digital-2025-03.jpg: { location: "Nürburg, Germany" }
+  film-2023-01.jpg:
+    {
+      medium: film,
+      location: "Mbabane, eSwatini",
+      title: Cozy Corner,
+      date: "2023"
+    }
+  film-2023-03.jpg: { medium: film, location: "Mbabane, eSwatini", date: "2023" }
+  digital-2025-04.jpg: { location: "Ellijay, GA" }
+  digital-2024-01.jpg: { location: "Gatlinburg, TN" }
+  digital-2025-01.jpg: { location: "Ellijay, GA", title: Flamethrower }
+  digital-2026-01.jpg: { title: Zabrio, medium: digital, location: "Eindhoven, Netherlands" }
+  film-2026-01.jpg:
+    {
+      medium: film,
+      film: Kodak Gold 200,
+      camera: Olympus AF-10 Twin,
+      date: "2026",
+      location: "Athens, Greece"
+    }
+  film-2024-03.jpg: { camera: Olympus Mju II, date: "2024", location: "Sacramento, CA" }
+  digital-2024-02.jpg: { location: "Atlanta, GA" }
+  film-2024-02.jpg:
+    {
+      medium: film,
+      film: Expired Gold 200,
+      camera: Minolta Maxxum 7000,
+      date: "2024",
+      location: "San Ramon, CA"
+    }

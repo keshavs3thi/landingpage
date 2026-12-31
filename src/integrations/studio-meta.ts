@@ -21,12 +21,13 @@ const PLACES_FILE = join(ROOT, 'places.yml');
 const MAX_LEN = 300;
 
 // Every field a photo can override, in panel order. Folder ymls can set defaults for some of them.
-export const FIELDS = ['medium', 'film', 'camera', 'lens', 'date', 'location', 'subject', 'title', 'alt'] as const;
+// url (a custom URL slug) is edited in Studio → URLs, not in the Metadata panel.
+export const FIELDS = ['medium', 'film', 'camera', 'lens', 'date', 'location', 'subject', 'title', 'alt', 'url'] as const;
 export type Field = (typeof FIELDS)[number];
 const FOLDER_FIELDS: Field[] = ['medium', 'film', 'camera', 'lens', 'date', 'location', 'subject'];
 
 // Where an inherited value comes from, shown in the panel's placeholders.
-type From = 'filename' | 'folder' | 'EXIF' | 'automatic';
+type From = 'folder' | 'EXIF' | 'automatic';
 interface Inherited {
   value: string;
   from: From;
@@ -86,10 +87,9 @@ export async function metaData(load: LoadModule, fmt: FormatModule) {
         const v = str(rawOwn[f]);
         if (v !== undefined) own[f] = v;
       }
-      const name = fmt.parseFilename(p.file);
       const folder = (f: Field) => (FOLDER_FIELDS.includes(f) ? str(y[f]) : undefined);
       // Same rule as load.ts: scanner EXIF marks a photo as film and is never offered as a value.
-      const said = own.medium ?? (name.film ? 'film' : folder('medium'));
+      const said = own.medium ?? folder('medium');
       const raw = said === 'film' ? {} : await load.readExif(join(ROOT, p.key));
       const scan = fmt.isScan(raw);
       const exif: Record<string, any> = scan ? {} : raw;
@@ -98,23 +98,18 @@ export async function metaData(load: LoadModule, fmt: FormatModule) {
       const set = (f: Field, value: string | undefined, from: From) => {
         if (value && !inherit[f]) inherit[f] = { value, from };
       };
-      set('medium', name.film ? 'film' : undefined, 'filename');
       set('medium', folder('medium'), 'folder');
       set('medium', scan ? 'film' : undefined, 'EXIF');
       set('medium', 'digital', 'automatic');
-      set('film', name.film, 'filename');
       set('film', folder('film'), 'folder');
-      set('camera', name.camera, 'filename');
       set('camera', folder('camera'), 'folder');
       set('camera', fmt.camera(exif.Make, exif.Model), 'EXIF');
       set('lens', folder('lens'), 'folder');
       set('lens', exif.LensModel, 'EXIF');
-      set('date', name.year, 'filename');
       set('date', folder('date'), 'folder');
       set('date', fmt.date(exif.DateTimeOriginal), 'EXIF');
       set('location', folder('location'), 'folder');
       set('subject', folder('subject'), 'folder');
-      set('title', name.title, 'filename');
       // The alt the build makes up when none is written (load.ts), from the current values.
       set('alt', fmt.altFallback(p.title ?? p.projectTitle ?? 'Photograph', p.info.location, p.year), 'automatic');
 
@@ -132,7 +127,7 @@ export async function metaData(load: LoadModule, fmt: FormatModule) {
     }
   }
 
-  // Suggestions: every value in use, plus the stock names the filename parser knows.
+  // Suggestions: every value in use, plus common film stock names.
   const used = (f: Field) =>
     [...new Set(photos.flatMap((p) => [p.own[f], p.inherit[f]?.from !== 'automatic' ? p.inherit[f]?.value : undefined]).filter((v): v is string => !!v))].sort(
       (a, b) => a.localeCompare(b),
@@ -170,6 +165,7 @@ function clean(field: Field, value: unknown): string {
   if (!v) throw new Refused(`${field}: empty value; use Clear to remove a field`);
   if (v.length > MAX_LEN) throw new Refused(`${field}: longer than ${MAX_LEN} characters`);
   if (field === 'medium' && v !== 'film' && v !== 'digital') throw new Refused('medium must be film or digital');
+  if (field === 'url' && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v)) throw new Refused(`url "${v}": use lowercase letters, digits and single dashes`);
   if (field === 'date' && !/^\d{4}(-\d{2}(-\d{2})?)?$/.test(v)) throw new Refused(`date "${v}": use YYYY, YYYY-MM or YYYY-MM-DD`);
   return v;
 }
@@ -195,6 +191,11 @@ export async function saveMeta(
       if (!FIELDS.includes(f)) throw new Refused(`unknown field: ${f}`);
       return f;
     });
+    const url = set.find(([f]) => f === 'url')?.[1];
+    if (url) {
+      const clash = [...src.byKey.values()].find((o) => o.category === p.category && o.key !== p.key && o.slug === url);
+      if (clash) throw new Refused(`url "${url}" is already used by photos/${clash.key}`);
+    }
     const grid = gridOf(p);
     byGrid.set(grid, [...(byGrid.get(grid) ?? []), { file: p.file, set, unset }]);
   }

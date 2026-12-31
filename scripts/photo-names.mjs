@@ -1,10 +1,11 @@
-// Prints what the gallery will read from each photo's filename (title, film, year, camera, URL),
-// so renames can be checked without a full build. Reads photos/<category>/ and its project folders.
+// Prints each photo's URL (from the first part of its filename; metadata itself lives in the ymls) and
+// flags URLs used twice, without a full build. Reads photos/<category>/ and its project folders.
+// To rename photos to the naming convention: npm run studio → Filenames.
 // Usage: npm run photo-names
 
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileOrder, parseFilename } from '../src/lib/photos/format.ts';
+import { fileOrder, slugFromFile } from '../src/lib/photos/format.ts';
 
 const ROOT = 'photos';
 const CATEGORIES = ['people', 'places', 'cars']; // keep in sync with CATEGORIES in src/lib/photos/load.ts
@@ -25,20 +26,10 @@ for (const cat of CATEGORIES) {
   const seen = new Map();
   for (const [prefix, files] of groups)
     for (const file of files.sort(fileOrder)) {
-      const n = parseFilename(file);
-      const fields = [
-        n.title ? `"${n.title}"` : '(untitled)',
-        n.film && `film: ${n.film}`,
-        n.year && `year: ${n.year}`,
-        n.camera && `camera: ${n.camera}`,
-      ].filter(Boolean);
-      const url = `/photo/${cat}/${n.slug}/`;
-      const notes = [
-        n.film && !n.year && 'film without a year',
-        n.extra.length && `ignored: ${n.extra.join(', ')}`,
-        seen.has(n.slug) && `same URL as ${seen.get(n.slug)}`,
-      ].filter(Boolean);
-      seen.set(n.slug, prefix + file);
-      console.log(`  ${prefix}${file}\n    ${fields.join(' · ')}  ${url}${notes.length ? `  ! ${notes.join('; ')}` : ''}`);
+      const slug = slugFromFile(file);
+      const url = `/photo/${cat}/${slug}/`;
+      const dup = seen.get(slug);
+      console.log(`  ${prefix}${file}\n    ${url}${dup ? `  ! same URL as ${dup}` : ''}`);
+      seen.set(slug, prefix + file);
     }
 }

@@ -1,13 +1,13 @@
 // Studio's Metadata section: select one or many photos and set their film stock, camera, date, place,
 // title, alt and so on. Edits are staged here and written in one Save (src/integrations/studio-meta.ts),
 // as per-photo overrides in the folder's category.yml / project.yml. An empty field inherits: the
-// placeholder says what from (filename, folder yml, EXIF) and what the value is.
+// placeholder says what from (folder yml, EXIF) and what the value is.
 
 import { geoNaturalEarth1 } from 'd3-geo';
 
 const FIELDS = ['medium', 'film', 'camera', 'lens', 'date', 'location', 'subject', 'title', 'alt'] as const;
 type Field = (typeof FIELDS)[number];
-type From = 'filename' | 'folder' | 'EXIF' | 'automatic';
+type From = 'folder' | 'EXIF' | 'automatic';
 
 interface MP {
   key: string;
@@ -132,7 +132,7 @@ function setField(photos: MP[], f: Field, v: string) {
     s.unset.delete(f);
     if (v === p.own[f]) delete s.set[f];
     else s.set[f] = v;
-    // A photo only counts as film through `medium` or the filename (load.ts), so naming a stock makes it film.
+    // A photo only counts as film through `medium` (load.ts), so naming a stock makes it film.
     if (f === 'film' && value(p, 'medium') !== 'film') setField([p], 'medium', 'film');
   }
 }
@@ -267,7 +267,7 @@ function panelHtml() {
   const photos = selected();
   if (!photos.length)
     return `<aside class="mpanel"><h2>Details</h2><p class="hint">Select photos to edit them. Shift-click selects a range, ⌘/Ctrl-click adds or removes one, A selects everything shown, Esc clears.</p>
-      <p class="hint">Empty fields inherit from the filename, the folder’s yml or the camera’s EXIF; the grey text shows what and from where.</p></aside>`;
+      <p class="hint">Empty fields inherit from the folder’s yml or the camera’s EXIF; the grey text shows what and from where.</p></aside>`;
   const one = photos.length === 1 ? photos[0] : undefined;
   const film = photos.some(isFilm);
   return `<aside class="mpanel" aria-label="Details for ${photos.length} photo(s)">
@@ -465,6 +465,11 @@ async function load() {
   if (!data!.grids.some((g) => g.key === cur)) cur = data!.grids[0]?.key ?? '';
   const keys = new Set(data!.photos.map((p) => p.key));
   sel = new Set([...sel].filter((k) => keys.has(k)));
+}
+
+// After photos are filed in or renamed elsewhere in Studio: read everything again on the next show.
+export function resetMeta() {
+  data = undefined;
 }
 
 export async function showMeta() {

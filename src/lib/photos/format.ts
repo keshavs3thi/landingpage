@@ -49,26 +49,36 @@ export const slugify = (s: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
-// Filename grammar (spec §8): [NN-]title-words[__part]...
-//   "01-morning-tide__portra-400__2023__pentax-k1000.jpg"
-//   NN-      optional sort order, not part of the title or URL
-//   parts    a 4-digit number is the year; the first other part is the film stock (which makes the
-//            photo film), the next is the film camera
-export interface ParsedName {
-  title?: string; // unset for camera default names like KESH1234
-  slug: string;
-  film?: string;
-  year?: string;
-  camera?: string;
-  extra: string[]; // parts that matched nothing; the loader warns
+// Filename convention: short and sequential. Metadata lives in the yml (Studio → Metadata), never in
+// the name.
+//
+//   <medium>-<year>-<NN>.jpg        film-2023-01.jpg, digital-2025-03.jpg
+//
+//   NN counts from 01 within one category, medium and year (cars/film-2023-01 and people/film-2023-01
+//   are different photos). Once a photo has a conventional name it keeps its number on later renames;
+//   new photos take the next free number, in grid order. Every photo needs a year to be renamed.
+// The photo's URL is its filename without the extension (/photo/cars/film-2023-01/), unless the yml
+// sets a custom `url:` slug (Studio → URLs). Studio → Filenames does the renaming (studio-names.ts).
+
+// The default URL slug: the filename without its extension (an old-style "01-" number dropped).
+export function slugFromFile(file: string): string {
+  const head = file.replace(/\.[^.]+$/, '');
+  return slugify(head.replace(/^\d+[-_ .]+(?=.)/, '')) || slugify(head) || 'photo';
 }
 
-// Camera, phone and scanner default names: these aren't titles.
-const DEFAULT_NAME = /^(?:kesh|imag?|img|dsc[f]?|pxl|scan|r\d+|[a-z]\d{2}kesh)[\w-]*$|^\d+$/i;
+export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-const SMALL_WORDS = new Set(['a', 'an', 'and', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with']);
+// A conventional name, split into its sequence and number; undefined for anything else.
+const NAME_RE = /^(film|digital)-(\d{4})-(\d{2,})\.jpe?g$/i;
+export function parseName(file: string): { seq: string; n: number } | undefined {
+  const m = file.match(NAME_RE);
+  return m ? { seq: `${m[1].toLowerCase()}-${m[2]}`, n: Number(m[3]) } : undefined;
+}
 
-// Stock names whose casing can't be guessed from the slug. Anything else: "portra-400" -> "Portra 400".
+export const seqOf = (medium: 'film' | 'digital', year: string) => `${medium}-${year}`;
+export const buildName = (seq: string, n: number) => `${seq}-${String(n).padStart(2, '0')}.jpg`;
+
+// Common stock names, offered as suggestions in Studio → Metadata.
 export const FILM_NAMES: Record<string, string> = {
   'tri-x': 'Tri-X',
   'tri-x-400': 'Tri-X 400',
@@ -85,58 +95,6 @@ export const FILM_NAMES: Record<string, string> = {
   'hp5-plus': 'HP5 Plus',
   'fp4-plus': 'FP4 Plus',
 };
-
-// Words with digits read as model names (hp5 -> HP5, k1000 -> K1000, 800t -> 800T).
-const word = (w: string) => (/\d/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1));
-// Film and camera names also capitalise short model words (canon-ae-1 -> Canon AE 1).
-const nameCase = (part: string) =>
-  part
-    .split('-')
-    .filter(Boolean)
-    .map((w) => (w.length <= 2 ? w.toUpperCase() : word(w)))
-    .join(' ');
-
-function titleCase(part: string): string {
-  return part
-    .split(/[-_ ]+/)
-    .filter(Boolean)
-    .map((w, i) => {
-      if (i > 0 && SMALL_WORDS.has(w.toLowerCase())) return w.toLowerCase();
-      // Short words with digits are model names (m4 -> M4); longer ones are words (dekatemousa2).
-      return w.length <= 4 ? word(w) : w.charAt(0).toUpperCase() + w.slice(1);
-    })
-    .join(' ');
-}
-
-// Parts after the title are separated by "__". Some older files use a single "_"
-// (01-photoception_2023_hp5): with no "__", single underscores count as separators too, but only when
-// one of the parts is a year, so a title that merely contains "_" stays whole.
-function splitParts(base: string): [string, string[]] {
-  const [head, ...parts] = base.split('__');
-  if (parts.length || !base.includes('_')) return [head, parts];
-  const num = base.match(/^\d+[-_ .]+(?=.)/)?.[0] ?? '';
-  const [h, ...rest] = base.slice(num.length).split('_');
-  return rest.some((r) => /^\d{4}$/.test(r.trim())) ? [num + h, rest] : [head, parts];
-}
-
-export function parseFilename(file: string): ParsedName {
-  const [head, parts] = splitParts(file.replace(/\.[^.]+$/, ''));
-  const titlePart = head.replace(/^\d+[-_ .]+(?=.)/, '');
-  const out: ParsedName = { slug: slugify(titlePart) || slugify(head), extra: [] };
-  if (!DEFAULT_NAME.test(titlePart)) out.title = titleCase(titlePart);
-
-  for (const raw of parts) {
-    const part = slugify(raw);
-    if (!part) continue;
-    if (/^\d{4}$/.test(part) && !out.year) out.year = part;
-    else if (!out.film) out.film = FILM_NAMES[part] ?? nameCase(part);
-    else if (!out.camera) out.camera = nameCase(part);
-    else out.extra.push(raw);
-  }
-  return out;
-}
-
-export const slugFromFile = (file: string) => parseFilename(file).slug;
 
 // Numbered files first by number, then unnumbered in natural order (KESH-29 before KESH-133).
 const natural = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });

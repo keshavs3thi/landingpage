@@ -17,7 +17,10 @@ import {
   type Item,
   type View,
 } from '../lib/photos/arrange';
-import { initMeta, metaDirty, renderMeta, showMeta } from './meta';
+import { initInbox, renderInbox, showInbox } from './inbox';
+import { initMeta, metaDirty, renderMeta, resetMeta, showMeta } from './meta';
+import { initNames, renderNames, showNames } from './names';
+import { initUrls, renderUrls, showUrls } from './urls';
 
 interface P {
   id: string; // as written in layout.yml for its grid
@@ -76,14 +79,26 @@ const history: { key: string; w: string }[] = [];
 // Tiles the last "Fix & save" shrank, as `${view}:${id}` per grid; highlighted until the next change.
 let fixed = new Map<string, Set<string>>();
 
-// Studio's two sections. Each keeps its unsaved work in memory, so switching never loses anything.
-type Section = 'layout' | 'metadata';
-let section: Section = location.hash === '#metadata' ? 'metadata' : 'layout';
+// Studio's sections. Each keeps its unsaved work in memory, so switching never loses anything.
+const SECTIONS = { layout: 'Layout', metadata: 'Metadata', inbox: 'Inbox', names: 'Filenames', urls: 'URLs' } as const;
+type Section = keyof typeof SECTIONS;
+const fromHash = location.hash.slice(1);
+let section: Section = fromHash in SECTIONS ? (fromHash as Section) : 'layout';
 const sectionNav = () => `<h1>Studio</h1>
   <div class="sections" role="group" aria-label="Section">
-    <button data-section="layout" aria-pressed="${section === 'layout'}" class="${section === 'layout' ? 'on' : ''}">Layout</button>
-    <button data-section="metadata" aria-pressed="${section === 'metadata'}" class="${section === 'metadata' ? 'on' : ''}">Metadata</button>
+    ${(Object.keys(SECTIONS) as Section[])
+      .map((s) => `<button data-section="${s}" aria-pressed="${section === s}" class="${section === s ? 'on' : ''}">${SECTIONS[s]}</button>`)
+      .join('')}
   </div>`;
+
+// Inbox and Filenames change the photo folders. They wait while Layout or Metadata hold unsaved work
+// (re-reading the folders would drop it), and afterwards both re-read on their next show.
+let stale = false;
+const layoutDirty = () => !!data && data.grids.some((g) => status(g.key) === 'changed');
+const folderChanged = () => {
+  stale = true;
+  resetMeta();
+};
 
 // ---- lookups ------------------------------------------------------------------------------------
 
@@ -546,6 +561,9 @@ function projectHtml(g: Grid) {
 
 function render() {
   if (section === 'metadata') return renderMeta();
+  if (section === 'inbox') return renderInbox();
+  if (section === 'names') return renderNames();
+  if (section === 'urls') return renderUrls();
   const g = gridOf(cur);
   const w = work.get(cur)!;
   const errs = ([3, 2] as Cols[]).map((n) => ({ n, count: errorCount(cur, w[n], n) })).filter((e) => e.count);
@@ -739,12 +757,36 @@ addEventListener('pointerup', () => {
 
 // Registered before the section handlers below, so a switch is seen by the new section only.
 initMeta({ app, nav: sectionNav, active: () => section === 'metadata' });
+initInbox({
+  app,
+  nav: sectionNav,
+  active: () => section === 'inbox',
+  blocked: () => (layoutDirty() ? 'Layout has unsaved changes: save or revert them first, then file photos.' : ''),
+  changed: folderChanged,
+});
+initUrls({ app, nav: sectionNav, active: () => section === 'urls', changed: folderChanged });
+initNames({
+  app,
+  nav: sectionNav,
+  active: () => section === 'names',
+  blocked: () =>
+    layoutDirty()
+      ? 'Layout has unsaved changes: save or revert them before renaming.'
+      : metaDirty()
+        ? 'Metadata has unsaved changes: save or revert them before renaming (names are built from saved metadata).'
+        : '',
+  changed: folderChanged,
+});
 app.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-section]');
   if (!b || busy || b.dataset.section === section) return;
   section = b.dataset.section as Section;
   window.history.replaceState(null, '', `#${section}`); // plain `history` here is the undo list
   if (section === 'metadata') void showMeta();
+  else if (section === 'inbox') void showInbox();
+  else if (section === 'names') void showNames();
+  else if (section === 'urls') void showUrls();
+  else if (stale) void reload().then(() => ((stale = false), render()));
   else if (data) render();
 });
 
@@ -837,8 +879,11 @@ addEventListener('beforeunload', (e) => {
 
 (async () => {
   if (section === 'metadata') void showMeta(); // the layout data loads behind it
+  else if (section === 'inbox') void showInbox();
+  else if (section === 'names') void showNames();
+  else if (section === 'urls') void showUrls();
   await reload();
-  if (section === 'metadata') return;
+  if (section !== 'layout') return;
   render();
   if (data.grids.some((g) => status(g.key) === 'auto')) {
     say('Grids marked ● aren’t in layout.yml yet and show their automatic layout. Save to keep them as shown.');

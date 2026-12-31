@@ -16,8 +16,9 @@ export interface PhotoInfo {
 
 export interface Photo {
   key: string; // path under photos/: "people/weddings/01-vows.jpg", or "people/01-anele.jpg" if loose
-  file: string; // "01-anele__hp5__2024.jpg"
-  slug: string; // "anele"
+  file: string; // "anele__atlanta-ga__2024__hp5.jpg"
+  slug: string; // "film-2023-01", or the custom url: from the yml
+  customSlug: boolean; // slug set by url: (Studio → URLs), not the filename
   category: string; // "people"
   categoryTitle: string; // "People"
   categoryUrl: string;
@@ -31,6 +32,7 @@ export interface Photo {
   width: number;
   height: number;
   color: string; // dominant colour, shown while the image loads
+  medium: 'film' | 'digital';
   title?: string;
   year?: string;
   alt: string;

@@ -2,28 +2,143 @@
 # Edited by Studio (npm run studio → Metadata); safe to edit by hand.
 
 photos:
-  3.JPG: { medium: digital, location: "Mbabane, eSwatini" }
-  4.JPG: { medium: digital, location: "Mbabane, eSwatini" }
-  5.JPG: { medium: digital, location: "Mbabane, eSwatini" }
-  6.JPG: { medium: digital, location: "Mbabane, eSwatini" }
-  7.JPG: { medium: digital, location: "Mbabane, eSwatini" }
-  8.JPG: { medium: digital, location: "Mbabane, eSwatini" }
-  9.JPG: { medium: digital, location: "Mbabane, eSwatini" }
-  10.JPG: { medium: digital, location: "Mbabane, eSwatini" }
-  2.JPG: { location: "Atlanta, GA" }
-  KESH0964.JPG: { location: "Atlanta, GA" }
-  KESH6337.JPG: { location: "Atlanta, GA" }
-  R1-09328-0032.JPG: { location: "Atlanta, GA" }
-  1.JPG: { medium: digital, title: red light, location: "Eindhoven, Netherlands" }
-  11.JPG: { medium: film, location: "San Ramon, CA" }
-  scan-2-3.JPG: { medium: film, location: "San Ramon, CA" }
-  scan-14.JPG: { medium: film, film: Expired Gold 200, location: "New Delhi, India" }
-  R1-09328-0000.JPG: { medium: film, location: "San Francisco, CA" }
-  R1-09328-0003.JPG: { medium: film, location: "San Francisco, CA" }
-  scan-20-2.JPG: { medium: film, location: "San Francisco, CA" }
-  scan-34.JPG: { medium: film, location: "San Francisco, CA" }
-  14.JPG: { medium: film, location: "Cape Town, South Africa", date: "2024" }
-  15.JPG: { medium: film, location: "Cape Town, South Africa", date: "2024" }
-  16.JPG: { location: "Cape Town, South Africa", date: "2024", medium: film }
-  12.JPG: { location: "Reykjavík, Iceland" }
-  13.JPG: { location: "Reykjavík, Iceland" }
+  film-2022-01.jpg:
+    {
+      medium: film,
+      location: "Mbabane, eSwatini",
+      film: Ilford HP5,
+      camera: Minolta Maxxum 7000,
+      date: "2022"
+    }
+  film-2023-01.jpg: { medium: film, location: "Mbabane, eSwatini", date: "2023" }
+  film-2023-02.jpg: { medium: film, location: "Mbabane, eSwatini", date: "2023" }
+  film-2023-03.jpg: { medium: film, location: "Mbabane, eSwatini", date: "2023" }
+  film-2022-02.jpg: { medium: film, location: "Mbabane, eSwatini", date: "2022" }
+  film-2023-05.jpg: { medium: film, location: "Mbabane, eSwatini", date: "2023" }
+  film-2023-04.jpg: { medium: film, location: "Mbabane, eSwatini", date: "2023" }
+  film-2023-06.jpg: { medium: film, location: "Mbabane, eSwatini", date: "2023" }
+  digital-2025-01.jpg: { location: "Atlanta, GA" }
+  digital-2025-04.jpg: { location: "Atlanta, GA" }
+  digital-2024-01.jpg: { location: "Atlanta, GA" }
+  film-2025-01.jpg: { location: "Atlanta, GA", medium: film, date: "2025" }
+  digital-2026-01.jpg: { medium: digital, title: red light, location: "Eindhoven, Netherlands" }
+  film-2024-01.jpg: { medium: film, location: "San Ramon, CA", date: "2024" }
+  film-2024-06.jpg: { medium: film, location: "San Ramon, CA", date: "2024" }
+  film-2025-05.jpg:
+    {
+      medium: film,
+      film: Expired Gold 200,
+      location: "New Delhi, India",
+      date: "2025"
+    }
+  film-2025-03.jpg: { medium: film, location: "San Francisco, CA", date: "2025" }
+  film-2026-04.jpg: { medium: film, location: "San Francisco, CA", date: "2026" }
+  film-2025-04.jpg: { medium: film, location: "San Francisco, CA", date: "2025" }
+  film-2025-02.jpg: { medium: film, location: "San Francisco, CA", date: "2025" }
+  film-2024-03.jpg: { medium: film, location: "Cape Town, South Africa", date: "2024" }
+  film-2024-02.jpg: { medium: film, location: "Cape Town, South Africa", date: "2024" }
+  film-2024-05.jpg: { location: "Cape Town, South Africa", date: "2024", medium: film }
+  digital-2025-02.jpg: { location: "Reykjavík, Iceland" }
+  digital-2025-03.jpg: { location: "Reykjavík, Iceland" }
+  film-2026-06.jpg:
+    {
+      medium: film,
+      camera: Olympus AF-10 Twin,
+      date: "2026",
+      film: Kodak Gold 200,
+      location: "Athens, Greece"
+    }
+  film-2026-09.jpg:
+    {
+      medium: film,
+      camera: Olympus AF-10 Twin,
+      date: "2026",
+      film: Kodak Gold 200,
+      location: "Athens, Greece"
+    }
+  film-2026-08.jpg:
+    {
+      medium: film,
+      camera: Olympus AF-10 Twin,
+      date: "2026",
+      film: Kodak Gold 200,
+      location: "Athens, Greece"
+    }
+  film-2026-03.jpg:
+    {
+      medium: film,
+      camera: Olympus AF-10 Twin,
+      date: "2026",
+      film: Kodak Gold 200,
+      location: "Athens, Greece"
+    }
+  film-2026-07.jpg:
+    {
+      medium: film,
+      film: Kodak Gold 200,
+      camera: Olympus AF-10 Twin,
+      date: "2026",
+      location: "Náxos, Greece"
+    }
+  film-2026-02.jpg:
+    {
+      medium: film,
+      film: Kodak Gold 200,
+      camera: Olympus AF-10 Twin,
+      date: "2026",
+      location: "Náxos, Greece"
+    }
+  film-2026-05.jpg:
+    {
+      film: Kodak Gold 200,
+      medium: film,
+      camera: Olympus AF-10 Twin,
+      date: "2026",
+      location: "Davidson, NC"
+    }
+  film-2026-01.jpg:
+    {
+      medium: film,
+      film: Kodak Gold 200,
+      camera: Olympus AF-10 Twin,
+      location: "Danville, CA",
+      date: "2026"
+    }
+  film-2026-10.jpg:
+    {
+      date: "2026",
+      film: Expired Gold 200,
+      medium: film,
+      camera: Yashica Electro 35 GSN,
+      location: "San Francisco, CA"
+    }
+  film-2024-04.jpg:
+    {
+      film: Expired Gold 200,
+      medium: film,
+      camera: Minolta Maxxum 7000,
+      date: "2024",
+      location: "Atlanta, GA",
+      title: I'm not lovin' it
+    }
+  film-2024-08.jpg:
+    {
+      camera: Olympus Mju II,
+      date: "2024",
+      location: "Chicago, IL",
+      medium: film
+    }
+  film-2024-07.jpg:
+    {
+      camera: Olympus Mju II,
+      date: "2024",
+      location: "Chicago, IL",
+      medium: film
+    }
+  film-2024-09.jpg:
+    {
+      camera: Olympus Mju II,
+      date: "2024",
+      location: "Chicago, IL",
+      medium: film
+    }
