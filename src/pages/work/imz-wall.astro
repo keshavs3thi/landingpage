@@ -1,0 +1,98 @@
+---
+// IMZ Wall: the live exhibit embedded full-width under a short header. TBD: a render and the written
+// case study come later; until then this page is unlisted (noindex, not in the hero or sitemap).
+import Base from '../../layouts/Base.astro';
+import { docTitle } from '../../data/site';
+
+const TITLE = 'IMZ Wall';
+const EXHIBIT_URL = 'https://imz.keshavsethi.com'; // hosted on Render; Head.astro pings it awake on every page
+---
+
+<Base title={docTitle(TITLE.toLowerCase())} description={`${TITLE}, an interactive exhibit by Keshav Sethi.`} noindex>
+  <main class="imz">
+    <header class="imz-head">
+      <h1>{TITLE}</h1>
+      <a href={EXHIBIT_URL} target="_blank" rel="noopener">Open in a new tab <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <div class="imz-frame">
+      <p class="imz-wait" data-imz-wait>Waking the exhibit up. The first load can take up to a minute.</p>
+      <iframe
+        src={EXHIBIT_URL}
+        title={`${TITLE}: interactive exhibit`}
+        allow="fullscreen"
+        allowfullscreen
+        data-imz-frame></iframe>
+    </div>
+  </main>
+</Base>
+
+<style>
+  /* Header on top, the exhibit filling the rest of the screen below the banner and nav. */
+  .imz {
+    height: calc(100svh - var(--banner-h) - var(--nav-h));
+    min-height: 420px;
+    padding: 0 var(--pad) var(--pad);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .imz-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .imz-head h1 {
+    margin: 0;
+    font-size: clamp(28px, 3.2vw, 48px);
+    font-weight: var(--display-weight);
+    letter-spacing: var(--display-tracking);
+    line-height: 1;
+  }
+
+  .imz-head a {
+    font-size: 13px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .imz-head a:hover,
+  .imz-head a:focus-visible {
+    color: var(--text);
+  }
+
+  .imz-frame {
+    position: relative;
+    flex: 1;
+    border: 1px solid var(--line);
+  }
+
+  .imz-wait {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: var(--pad);
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .imz-frame iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+</style>
+
+<script>
+  // Drop the "waking up" note once the exhibit has loaded.
+  const frame = document.querySelector<HTMLIFrameElement>('[data-imz-frame]');
+  frame?.addEventListener('load', () => document.querySelector('[data-imz-wait]')?.remove(), { once: true });
+</script>

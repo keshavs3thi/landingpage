@@ -49,3 +49,24 @@ const ogUrl = new URL(ogImage, Astro.site);
 <meta name="twitter:title" content={title} />
 <meta name="twitter:description" content={description} />
 <meta name="twitter:image" content={ogUrl} />
+
+<script>
+  // Wakes the Render-hosted exhibit early so its cold start is under way before a visitor reaches
+  // the embed. Once per browser session, after the page has loaded; the response is ignored and any
+  // failure (offline, blocked, storage disabled) is silent.
+  const WAKE_URL = 'https://imz-wall.onrender.com/health';
+  const WAKE_KEY = 'imz-wall-woken';
+
+  function wake() {
+    try {
+      if (sessionStorage.getItem(WAKE_KEY)) return;
+      sessionStorage.setItem(WAKE_KEY, '1');
+    } catch {
+      // sessionStorage unavailable: still ping, just without the once-per-session guard
+    }
+    fetch(WAKE_URL, { mode: 'no-cors', cache: 'no-store' }).catch(() => {});
+  }
+
+  if (document.readyState === 'complete') wake();
+  else addEventListener('load', wake, { once: true });
+</script>
