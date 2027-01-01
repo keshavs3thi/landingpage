@@ -66,13 +66,7 @@ const gridViewAttrs = map ? { 'data-view': 'grid' } : {};
               (function () {
                 var el = document.currentScript.parentElement;
                 var h = location.hash.slice(1);
-                var v = h === 'map' || h === 'grid' ? h : null;
-                if (!v) {
-                  try {
-                    v = localStorage.getItem('ph-places-view');
-                  } catch (e) {}
-                }
-                document.documentElement.dataset.phView = v === 'map' || v === 'grid' ? v : el.dataset.default;
+                document.documentElement.dataset.phView = h === 'map' || h === 'grid' ? h : el.dataset.default;
               })();
             </script>
             <button type="button" data-view-btn="grid" aria-pressed="true">Grid</button>

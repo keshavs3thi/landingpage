@@ -1,13 +1,12 @@
 // Places: the Grid / Map toggle and the map's hotspots. The inline script in Gallery.astro has
-// already picked the first view (#map / #grid, the visitor's last choice, else SITE.placesDefaultView)
+// already picked the first view (#map / #grid in the URL, else SITE.placesDefaultView)
 // and written it to <html data-ph-view>; CSS shows the matching view. This module keeps the toggle,
-// URL hash and memory in step, opens a hotspot's thumbnail strip, and hands thumbnails to the viewer.
+// URL hash in step, opens a hotspot's thumbnail strip, and hands thumbnails to the viewer.
 
 import { initPlasma, readMapData } from './about-plasma';
 
 type View = 'grid' | 'map';
 
-const KEY = 'ph-places-view';
 const FADE_MS = 150;
 const root = document.documentElement;
 const toggle = document.querySelector<HTMLElement>('[data-view-toggle]');
@@ -32,17 +31,12 @@ function initToggle(toggle: HTMLElement) {
     for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.viewBtn === current()));
   }
 
-  function set(v: View, { animate = true, remember = true } = {}) {
+  function set(v: View, { animate = true } = {}) {
     if (v === current()) return;
     root.dataset.phView = v;
     sync();
     // Replace rather than push: the viewer owns history entries on this page, and Back should leave it.
     history.replaceState(history.state, '', `${location.pathname}${location.search}#${v}`);
-    if (remember) {
-      try {
-        localStorage.setItem(KEY, v);
-      } catch {}
-    }
     const pane = panes[v];
     if (animate && pane && !reduce.matches)
       pane.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: 'ease-out' });
@@ -52,7 +46,7 @@ function initToggle(toggle: HTMLElement) {
 
   addEventListener('hashchange', () => {
     const h = location.hash.slice(1);
-    if (h === 'map' || h === 'grid') set(h, { remember: false });
+    if (h === 'map' || h === 'grid') set(h);
   });
 
   sync();

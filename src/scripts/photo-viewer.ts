@@ -104,11 +104,21 @@ function init(dialog: HTMLDialogElement, list: ViewerEntry[]) {
 
   // ---- open / close ---------------------------------------------------------------------------
 
-  const fade = (els: Element[], from: number, to: number, duration: number) =>
-    els.map((el) => el.animate([{ opacity: from }, { opacity: to }], { duration, easing: EASE_OUT }));
+  // `hold` keeps the end state after the animation finishes (fill: forwards). Closing needs it: the
+  // panel's fade is shorter than the photo's flip, and without it the panel would snap back to full
+  // opacity for the rest of the flip. Held animations are cancelled once the dialog is closed.
+  const fade = (els: Element[], from: number, to: number, duration: number, hold = false) =>
+    els.map((el) =>
+      el.animate([{ opacity: from }, { opacity: to }], { duration, easing: EASE_OUT, fill: hold ? 'forwards' : 'none' }),
+    );
 
-  const fadeBackdrop = (from: number, to: number, duration: number) =>
-    dialog.animate([{ opacity: from }, { opacity: to }], { duration, easing: EASE_OUT, pseudoElement: '::backdrop' });
+  const fadeBackdrop = (from: number, to: number, duration: number, hold = false) =>
+    dialog.animate([{ opacity: from }, { opacity: to }], {
+      duration,
+      easing: EASE_OUT,
+      pseudoElement: '::backdrop',
+      fill: hold ? 'forwards' : 'none',
+    });
 
   const inView = (r: DOMRect) => r.bottom > 0 && r.top < innerHeight && r.width > 0;
 
@@ -163,16 +173,19 @@ function init(dialog: HTMLDialogElement, list: ViewerEntry[]) {
     pushed = false;
 
     const tileRect = tile?.getBoundingClientRect();
-    const anims: Animation[] = [fadeBackdrop(1, 0, OPEN_MS), ...fade([panel, bar], 1, 0, NAV_MS)];
+    const anims: Animation[] = [fadeBackdrop(1, 0, OPEN_MS, true), ...fade([panel, bar], 1, 0, NAV_MS, true)];
     if (mode === 'flip' && !reduce.matches && tileRect && inView(tileRect)) {
       const from = frame.getBoundingClientRect();
-      anims.push(frame.animate([{ transform: 'none' }, { transform: flip(tileRect, from) }], { duration: OPEN_MS, easing: EASE_OUT }));
+      anims.push(
+        frame.animate([{ transform: 'none' }, { transform: flip(tileRect, from) }], { duration: OPEN_MS, easing: EASE_OUT, fill: 'forwards' }),
+      );
     } else {
-      anims.push(...fade([stage], 1, 0, NAV_MS));
+      anims.push(...fade([stage], 1, 0, NAV_MS, true));
     }
     await Promise.allSettled(anims.map((a) => a.finished));
 
     dialog.close();
+    for (const a of anims) a.cancel(); // release the held end states now that nothing is shown
     frame.style.transform = '';
     root.classList.remove('viewer-open');
     document.title = listTitle;
